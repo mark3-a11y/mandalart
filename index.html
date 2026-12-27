@@ -562,7 +562,7 @@
     const STORAGE_KEY = 'mandalart_tg_app_v1';
     const CLOUD_META_KEY = 'mandalart_meta';
     const CLOUD_CHUNK_PREFIX = 'mandalart_chunk_';
-    const CLOUD_CHUNK_SIZE = 3500; // Безопасный лимит < 4096 байт (с запасом под UTF-8)
+    const CLOUD_CHUNK_SIZE = 1500; // Безопасный лимит < 4096 байт для кириллицы (UTF-8: 1 символ = 2 байта)
     const CLOUD_SAVE_DEBOUNCE_MS = 800;
 
     let cloudSaveTimer = null;
@@ -907,7 +907,9 @@
         setSyncStatus('cloud');
       } catch (e) {
         console.warn('CloudStorage save error:', e);
-        setSyncStatus('error');
+        const errMsg = typeof e === 'string' ? e : (e && e.message ? e.message : 'Ошибка облака');
+        setSyncStatus('error', `Ошибка: ${errMsg}`);
+        showToast(`CloudStorage: ${errMsg}`);
       } finally {
         isSyncing = false;
       }
@@ -984,8 +986,9 @@
         }
       } catch (e) {
         console.warn('CloudStorage sync error:', e);
-        setSyncStatus('error');
-        if (manual) showToast('Не удалось обновить из облака');
+        const errMsg = typeof e === 'string' ? e : (e && e.message ? e.message : 'Ошибка облака');
+        setSyncStatus('error', `Ошибка: ${errMsg}`);
+        if (manual) showToast(`CloudStorage: ${errMsg}`);
       }
     }
 
