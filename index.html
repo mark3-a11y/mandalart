@@ -489,22 +489,13 @@
         </div>
       </button>
 
-      <button id="exportJsonBtn" class="btn-secondary w-full py-3 px-4 rounded-2xl text-sm font-medium flex items-center gap-3 text-left">
-        <span class="text-lg">📤</span>
+      <button id="openIdeaBtn" class="btn-secondary w-full py-3 px-4 rounded-2xl text-sm font-medium flex items-center gap-3 text-left">
+        <span class="text-lg">💡</span>
         <div>
-          <div class="font-semibold">Экспорт в JSON</div>
-          <div class="text-xs text-hint">Скачать резервную копию всех мандал</div>
+          <div class="font-semibold">Описание идеи</div>
+          <div class="text-xs text-hint">Как работает метод «Мандала-чарт» 9×9</div>
         </div>
       </button>
-
-      <label class="btn-secondary w-full py-3 px-4 rounded-2xl text-sm font-medium flex items-center gap-3 text-left cursor-pointer">
-        <span class="text-lg">📥</span>
-        <div>
-          <div class="font-semibold">Импорт из JSON</div>
-          <div class="text-xs text-hint">Восстановить мандалы из файла</div>
-        </div>
-        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
-      </label>
 
       <button id="clearCurrentBtn" class="w-full py-3 px-4 rounded-2xl text-sm font-medium flex items-center gap-3 text-left border transition" style="border-color: rgba(239, 68, 68, 0.35); background-color: rgba(239, 68, 68, 0.08); color: #ef4444;">
         <span class="text-lg">🗑️</span>
@@ -514,6 +505,32 @@
         </div>
       </button>
     </div>
+  </div>
+
+  <!-- BOTTOM SHEET: Описание идеи -->
+  <div id="ideaBackdrop" class="sheet-backdrop"></div>
+  <div id="ideaSheet" class="sheet-panel px-4 pt-3">
+    <div class="w-10 h-1.5 rounded-full bg-gray-400/40 mx-auto mb-3"></div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-base font-bold">💡 О методе «Мандала-чарт»</h2>
+      <button id="closeIdeaBtn" class="p-1.5 rounded-full text-hint">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="space-y-3 text-sm leading-relaxed">
+      <p><strong>Мандала-чарт (9×9)</strong> — это японская техника целеполагания, которую придумал дизайнер Ясуо Мацумура и прославил бейсболист Сёхэй Отани.</p>
+      <div class="p-3 rounded-2xl border border-custom space-y-1.5" style="background-color: var(--bg-color);">
+        <div class="font-semibold">Как это работает:</div>
+        <div class="text-xs text-hint">1. В самый центр ты записываешь <strong>1 главную цель</strong>.</div>
+        <div class="text-xs text-hint">2. Вокруг неё — <strong>8 ключевых направлений</strong> (опор), из которых она складывается.</div>
+        <div class="text-xs text-hint">3. Каждое направление раскрывается на <strong>8 конкретных шагов</strong> или привычек.</div>
+        <div class="text-xs text-hint">Итог: <strong>1 цель → 8 направлений → 64 измеримых действия</strong>.</div>
+      </div>
+      <p class="text-xs text-hint">Совет: не обязательно заполнять все 64 клетки сразу. Начни с самых важных, отмечай прогресс галочками и дописывай новые шаги по мере движения к цели.</p>
+    </div>
+    <button id="ideaGotItBtn" class="btn-primary w-full py-3 rounded-2xl text-sm font-semibold mt-4">Понятно</button>
   </div>
 
   <!-- BOTTOM SHEET: Подтверждение (вместо confirm/alert) -->
@@ -995,10 +1012,10 @@
     function loadState() {
       const hasLocal = loadLocalState();
       if (!hasLocal) {
-        // Первый запуск: загружаем пример, чтобы сразу было наглядно
-        const example = createExampleMandala();
-        state.mandalas = [example];
-        state.activeMandalaId = example.id;
+        // Первый запуск: чистая пустая таблица
+        const empty = createEmptyMandala('Моя главная цель');
+        state.mandalas = [empty];
+        state.activeMandalaId = empty.id;
         state.updatedAt = Date.now();
         saveLocalState();
       }
@@ -1591,52 +1608,15 @@
       showToast('Пример загружен');
     };
 
-    // Экспорт JSON
-    document.getElementById('exportJsonBtn').onclick = () => {
-      const payload = JSON.stringify({
-        mandalas: state.mandalas,
-        activeMandalaId: state.activeMandalaId,
-        exportedAt: new Date().toISOString()
-      }, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `mandalart-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+    // Описание идеи
+    document.getElementById('openIdeaBtn').onclick = () => {
+      haptic('light');
       closeSheet('menuBackdrop', 'menuSheet');
-      showToast('JSON экспортирован');
+      openSheet('ideaBackdrop', 'ideaSheet');
     };
-
-    // Импорт JSON
-    document.getElementById('importJsonInput').onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          if (data && Array.isArray(data.mandalas) && data.mandalas.length > 0) {
-            state.mandalas = data.mandalas;
-            state.activeMandalaId = data.activeMandalaId || data.mandalas[0].id;
-            state.selectedPillarIndex = null;
-            saveState();
-            closeSheet('menuBackdrop', 'menuSheet');
-            renderAll();
-            showToast('Данные восстановлены');
-          } else {
-            showToast('Неверный формат файла');
-          }
-        } catch (err) {
-          showToast('Ошибка чтения JSON');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    };
+    document.getElementById('closeIdeaBtn').onclick = () => closeSheet('ideaBackdrop', 'ideaSheet');
+    document.getElementById('ideaBackdrop').onclick = () => closeSheet('ideaBackdrop', 'ideaSheet');
+    document.getElementById('ideaGotItBtn').onclick = () => closeSheet('ideaBackdrop', 'ideaSheet');
 
     // Очистить текущую мандалу
     document.getElementById('clearCurrentBtn').onclick = () => {
