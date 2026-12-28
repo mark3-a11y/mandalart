@@ -14,40 +14,41 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Fallback переменные в стиле Telegram (светлая тема) */
-      --bg-color: var(--tg-theme-bg-color, #f4f5f7);
+      /* Минималистичная палитра в стиле iOS (светлая тема) */
+      --bg-color: var(--tg-theme-bg-color, #f2f2f7);
       --secondary-bg-color: var(--tg-theme-secondary-bg-color, #ffffff);
-      --text-color: var(--tg-theme-text-color, #111827);
-      --hint-color: var(--tg-theme-hint-color, #6b7280);
-      --link-color: var(--tg-theme-link-color, #2563eb);
-      --button-color: var(--tg-theme-button-color, #2563eb);
+      --text-color: var(--tg-theme-text-color, #1c1c1e);
+      --hint-color: var(--tg-theme-hint-color, #8e8e93);
+      --link-color: var(--tg-theme-link-color, #007aff);
+      --button-color: var(--tg-theme-button-color, #007aff);
       --button-text-color: var(--tg-theme-button-text-color, #ffffff);
       --section-bg-color: var(--tg-theme-section-bg-color, #ffffff);
-      --accent-soft: rgba(37, 99, 235, 0.12);
-      --border-color: rgba(128, 128, 128, 0.18);
-      --success-color: #10b981;
-      --success-bg: rgba(16, 185, 129, 0.14);
-      --success-border: rgba(16, 185, 129, 0.38);
-      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
-      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+      --accent-soft: rgba(0, 122, 255, 0.09);
+      --border-color: rgba(60, 60, 67, 0.12);
+      --success-color: #34c759;
+      --success-bg: rgba(52, 199, 89, 0.11);
+      --success-border: rgba(52, 199, 89, 0.35);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03);
+      --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.14);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg-color: var(--tg-theme-bg-color, #14171a);
-        --secondary-bg-color: var(--tg-theme-secondary-bg-color, #1e2329);
-        --text-color: var(--tg-theme-text-color, #f3f4f6);
-        --hint-color: var(--tg-theme-hint-color, #9ca3af);
-        --link-color: var(--tg-theme-link-color, #60a5fa);
-        --button-color: var(--tg-theme-button-color, #3b82f6);
+        --bg-color: var(--tg-theme-bg-color, #000000);
+        --secondary-bg-color: var(--tg-theme-secondary-bg-color, #1c1c1e);
+        --text-color: var(--tg-theme-text-color, #f2f2f7);
+        --hint-color: var(--tg-theme-hint-color, #8e8e93);
+        --link-color: var(--tg-theme-link-color, #0a84ff);
+        --button-color: var(--tg-theme-button-color, #0a84ff);
         --button-text-color: var(--tg-theme-button-text-color, #ffffff);
-        --section-bg-color: var(--tg-theme-section-bg-color, #1e2329);
-        --accent-soft: rgba(59, 130, 246, 0.18);
+        --section-bg-color: var(--tg-theme-section-bg-color, #1c1c1e);
+        --accent-soft: rgba(10, 132, 255, 0.16);
         --border-color: rgba(255, 255, 255, 0.1);
-        --success-bg: rgba(16, 185, 129, 0.18);
-        --success-border: rgba(16, 185, 129, 0.45);
-        --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
-        --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+        --success-color: #30d158;
+        --success-bg: rgba(48, 209, 88, 0.15);
+        --success-border: rgba(48, 209, 88, 0.38);
+        --shadow-sm: none;
+        --shadow-md: 0 12px 36px rgba(0, 0, 0, 0.6);
       }
     }
 
@@ -70,8 +71,20 @@
 
     .card {
       background-color: var(--secondary-bg-color);
-      border: 1px solid var(--border-color);
+      border: 0.5px solid var(--border-color);
       box-shadow: var(--shadow-sm);
+    }
+
+    .ios-segmented {
+      background-color: rgba(118, 118, 128, 0.12);
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .ios-segmented-active {
+      background-color: var(--secondary-bg-color);
+      color: var(--text-color);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
     }
 
     .btn-primary {
@@ -275,88 +288,71 @@
   <div id="toast" class="toast">Сохранено</div>
 
   <!-- Основной контейнер -->
-  <div class="max-w-xl mx-auto px-3 pt-3 sm:px-4 sm:pt-4">
-    <!-- Верхняя панель: переключение мандал + меню действий -->
-    <header class="flex items-center justify-between gap-2 mb-3">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
-        <button id="openMandalaSwitcherBtn" class="card flex items-center gap-2 px-3 py-2 rounded-2xl min-w-0 max-w-full active:scale-95 transition">
-          <span class="w-7 h-7 rounded-xl btn-primary flex items-center justify-center text-sm shrink-0">🎯</span>
-          <div class="text-left min-w-0">
-            <div class="text-[11px] text-hint leading-none mb-0.5">Мандала-чарт</div>
-            <div id="activeMandalaTitleHeader" class="text-sm font-semibold truncate">Моя главная цель</div>
-          </div>
-          <svg class="w-4 h-4 text-hint shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+  <div class="max-w-xl mx-auto px-3 pt-2 sm:px-4 sm:pt-3">
+    <!-- Компактная верхняя панель в стиле iOS -->
+    <header class="flex items-center justify-between gap-2 mb-2">
+      <button id="openMandalaSwitcherBtn" class="card flex items-center gap-2 px-2.5 py-1.5 rounded-xl min-w-0 flex-1 active:opacity-70 transition">
+        <span class="w-6 h-6 rounded-lg btn-primary flex items-center justify-center text-xs shrink-0">🎯</span>
+        <span id="activeMandalaTitleHeader" class="text-[13px] font-semibold truncate flex-1 text-left">Моя главная цель</span>
+        <svg class="w-3.5 h-3.5 text-hint shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Компактный индикатор и кнопка обновления облака -->
+        <button id="forceSyncBtn" type="button" class="card h-9 px-2.5 rounded-xl flex items-center gap-1.5 active:opacity-70 transition" title="Обновить из облака Telegram">
+          <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0 transition-colors"></span>
+          <span id="syncStatusText" class="text-[11px] font-medium text-hint hidden sm:inline">Облако</span>
+          <svg id="forceSyncIcon" class="w-3.5 h-3.5 text-hint" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button id="openMenuBtn" class="card w-9 h-9 rounded-xl flex items-center justify-center shrink-0 active:opacity-70 transition" aria-label="Меню">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
           </svg>
         </button>
       </div>
-
-      <button id="openMenuBtn" class="card p-2.5 rounded-2xl shrink-0 active:scale-95 transition" aria-label="Меню">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-        </svg>
-      </button>
     </header>
 
-    <!-- Индикатор статуса синхронизации с Telegram CloudStorage -->
-    <div class="flex items-center justify-between gap-2 px-1 mb-2.5">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <span id="syncDot" class="w-2 h-2 rounded-full bg-gray-400 shrink-0 transition-colors"></span>
-        <span id="syncStatusText" class="text-[11px] font-medium text-hint truncate">Проверка облака...</span>
-      </div>
-      <button id="forceSyncBtn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-full card flex items-center gap-1 active:scale-95 transition shrink-0" title="Обновить из облака Telegram">
-        <svg id="forceSyncIcon" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        <span>Обновить</span>
-      </button>
-    </div>
-
-    <!-- Карточка главной цели и общего прогресса -->
-    <section class="card rounded-3xl p-4 mb-3">
-      <div class="flex items-start justify-between gap-3 mb-2.5">
-        <div class="min-w-0 flex-1" id="headerGoalEditTrigger" role="button" tabindex="0">
-          <div class="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-hint mb-1">
-            <span>Главная цель</span>
-            <span class="opacity-60">• нажми для правки</span>
-          </div>
-          <h1 id="mainGoalText" class="text-lg font-bold leading-snug break-words">Заполни главную цель</h1>
+    <!-- Компактная карточка главной цели и прогресса -->
+    <section class="card rounded-2xl px-3 py-2.5 mb-2">
+      <div class="flex items-center justify-between gap-2.5 mb-1.5">
+        <div class="min-w-0 flex-1 cursor-pointer" id="headerGoalEditTrigger" role="button" tabindex="0">
+          <h1 id="mainGoalText" class="text-[15px] font-semibold leading-tight truncate">Заполни главную цель</h1>
         </div>
-        <div class="text-right shrink-0">
-          <div id="overallPercent" class="text-xl font-extrabold" style="color: var(--button-color)">0%</div>
-          <div id="overallCount" class="text-[11px] text-hint font-medium">0 / 64</div>
+        <div class="flex items-baseline gap-1.5 shrink-0">
+          <span id="overallCount" class="text-[11px] text-hint font-medium">0 / 64</span>
+          <span id="overallPercent" class="text-[13px] font-bold" style="color: var(--button-color)">0%</span>
         </div>
       </div>
-      <!-- Прогресс-бар -->
-      <div class="w-full h-2.5 rounded-full overflow-hidden" style="background-color: var(--accent-soft);">
+      <!-- Тонкий iOS прогресс-бар -->
+      <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--accent-soft);">
         <div id="overallProgressBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--button-color);"></div>
       </div>
     </section>
 
-    <!-- Блок ежедневных привычек (появляется, если есть хотя бы 1 шаг-привычка) -->
-    <section id="dailyHabitsBanner" class="hidden card rounded-3xl p-3.5 mb-3 animate-fade-in">
-      <div class="flex items-center justify-between gap-2 mb-2.5">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-base">🔥</span>
-          <div class="min-w-0">
-            <div class="text-xs font-bold leading-none">Привычки на сегодня</div>
-            <div id="habitsSummarySubtitle" class="text-[11px] text-hint mt-0.5">0 / 0 сделано</div>
-          </div>
+    <!-- Блок ежедневных привычек (компактный iOS-список) -->
+    <section id="dailyHabitsBanner" class="hidden card rounded-2xl p-2.5 mb-2 animate-fade-in">
+      <div class="flex items-center justify-between gap-2 px-0.5 mb-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-xs font-semibold">Привычки на сегодня</span>
+          <span id="habitsSummarySubtitle" class="text-[11px] text-hint">0 / 0</span>
         </div>
-        <div id="habitsAvgStrengthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0" style="background-color: var(--accent-soft); color: var(--button-color);">0%</div>
+        <div id="habitsAvgStrengthBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0" style="background-color: var(--accent-soft); color: var(--button-color);">0%</div>
       </div>
-      <div id="dailyHabitsList" class="flex flex-col gap-1.5"></div>
+      <div id="dailyHabitsList" class="flex flex-col gap-1"></div>
     </section>
 
-    <!-- Переключатель режимов просмотра -->
-    <div class="card rounded-2xl p-1 flex gap-1 mb-3">
-      <button id="modeFocusBtn" class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
-        <span>🎯</span>
+    <!-- Segmented Control в стиле iOS -->
+    <div class="ios-segmented flex mb-2.5">
+      <button id="modeFocusBtn" class="flex-1 py-1.5 px-3 rounded-[8px] text-[13px] font-semibold transition flex items-center justify-center gap-1.5">
         <span>Фокус</span>
       </button>
-      <button id="modeGridBtn" class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
-        <span>🧩</span>
-        <span>Вся сетка 9×9</span>
+      <button id="modeGridBtn" class="flex-1 py-1.5 px-3 rounded-[8px] text-[13px] font-semibold transition flex items-center justify-center gap-1.5">
+        <span>Сетка 9×9</span>
       </button>
     </div>
 
@@ -1206,14 +1202,14 @@
       const fullGridView = document.getElementById('fullGridView');
 
       if (state.viewMode === 'focus') {
-        focusBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 btn-primary';
-        gridBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-hint';
+        focusBtn.className = 'flex-1 py-1.5 px-3 rounded-[8px] text-[13px] font-semibold transition flex items-center justify-center gap-1.5 ios-segmented-active';
+        gridBtn.className = 'flex-1 py-1.5 px-3 rounded-[8px] text-[13px] font-medium transition flex items-center justify-center gap-1.5 text-hint';
         focusView.classList.remove('hidden');
         fullGridView.classList.add('hidden');
         renderFocusView(mandala);
       } else {
-        gridBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 btn-primary';
-        focusBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-hint';
+        gridBtn.className = 'flex-1 py-1.5 px-3 rounded-[8px] text-[13px] font-semibold transition flex items-center justify-center gap-1.5 ios-segmented-active';
+        focusBtn.className = 'flex-1 py-1.5 px-3 rounded-[8px] text-[13px] font-medium transition flex items-center justify-center gap-1.5 text-hint';
         focusView.classList.add('hidden');
         fullGridView.classList.remove('hidden');
         renderFullGrid9x9(mandala);
@@ -1609,7 +1605,6 @@
       }
 
       openSheet('editBackdrop', 'editSheet');
-      setTimeout(() => textInput.focus(), 180);
     }
 
     function updateEditHabitUI() {
