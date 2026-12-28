@@ -333,6 +333,21 @@
       </div>
     </section>
 
+    <!-- Блок ежедневных привычек (появляется, если есть хотя бы 1 шаг-привычка) -->
+    <section id="dailyHabitsBanner" class="hidden card rounded-3xl p-3.5 mb-3 animate-fade-in">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base">🔥</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold leading-none">Привычки на сегодня</div>
+            <div id="habitsSummarySubtitle" class="text-[11px] text-hint mt-0.5">0 / 0 сделано</div>
+          </div>
+        </div>
+        <div id="habitsAvgStrengthBadge" class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0" style="background-color: var(--accent-soft); color: var(--button-color);">0%</div>
+      </div>
+      <div id="dailyHabitsList" class="flex flex-col gap-1.5"></div>
+    </section>
+
     <!-- Переключатель режимов просмотра -->
     <div class="card rounded-2xl p-1 flex gap-1 mb-3">
       <button id="modeFocusBtn" class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
@@ -430,6 +445,19 @@
       <div id="editNoteGroup">
         <label class="block text-xs font-medium text-hint mb-1.5">Заметка (необязательно)</label>
         <textarea id="editNoteInput" rows="3" placeholder="Детали, ссылки, критерий выполнения..." class="w-full rounded-2xl p-3 text-sm outline-none border border-custom focus:border-blue-500 transition" style="background-color: var(--bg-color); color: var(--text-color);"></textarea>
+      </div>
+
+      <!-- Переключатель режима привычки (только для шагов) -->
+      <div id="editHabitGroup" class="hidden">
+        <button id="editToggleHabitBtn" type="button" class="w-full py-3 px-4 rounded-2xl border border-custom flex items-center justify-between transition" style="background-color: var(--bg-color);">
+          <div class="text-left">
+            <div class="text-sm font-semibold">Ежедневная привычка 🔥</div>
+            <div class="text-[11px] text-hint">Отображать наверху и считать силу постоянства</div>
+          </div>
+          <span id="editToggleHabitSwitch" class="w-11 h-6 rounded-full p-0.5 transition-colors flex items-center bg-gray-400/40 shrink-0 ml-2">
+            <span id="editToggleHabitKnob" class="w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+          </span>
+        </button>
       </div>
 
       <!-- Переключатель выполнения (только для шагов) -->
@@ -1040,6 +1068,96 @@
     // Восемь направлений располагаются по порядку: 0,1,2,3, [ЦЕНТР], 4,5,6,7
     const SURROUND_POSITIONS = [0, 1, 2, 3, -1, 4, 5, 6, 7];
 
+    // =====================================================
+    // Хелперы для ежедневных привычек и силы постоянства
+    // =====================================================
+    function getTodayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getDateKeyOffset(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function isHabitDoneToday(step) {
+      if (!step || !Array.isArray(step.habitHistory)) return false;
+      return step.habitHistory.includes(getTodayKey());
+    }
+
+    function toggleHabitToday(step) {
+      if (!Array.isArray(step.habitHistory)) step.habitHistory = [];
+      const today = getTodayKey();
+      const idx = step.habitHistory.indexOf(today);
+      if (idx === -1) {
+        step.habitHistory.push(today);
+        // Храним историю за последние 90 дней, чтобы не раздувать облако
+        if (step.habitHistory.length > 90) {
+          step.habitHistory = step.habitHistory.slice(-90);
+        }
+        return true;
+      } else {
+        step.habitHistory.splice(idx, 1);
+        return false;
+      }
+    }
+
+    // Сила привычки за последние 7 дней (0–100%)
+    function getHabitStrength(step) {
+      if (!step || !Array.isArray(step.habitHistory)) return 0;
+      const set = new Set(step.habitHistory);
+      let hits = 0;
+      for (let i = 0; i < 7; i++) {
+        if (set.has(getDateKeyOffset(i))) hits++;
+      }
+      return Math.round((hits / 7) * 100);
+    }
+
+    // Серия дней подряд (streak)
+    function getHabitStreak(step) {
+      if (!step || !Array.isArray(step.habitHistory)) return 0;
+      const set = new Set(step.habitHistory);
+      let streak = 0;
+      const todayDone = set.has(getDateKeyOffset(0));
+      const startOffset = todayDone ? 0 : 1;
+      for (let i = startOffset; i < 90; i++) {
+        if (set.has(getDateKeyOffset(i))) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function getAllHabits(mandala) {
+      const list = [];
+      mandala.pillars.forEach((p, pIdx) => {
+        p.steps.forEach((s, sIdx) => {
+          if (s.isHabit && s.text.trim().length > 0) {
+            list.push({
+              pIdx,
+              sIdx,
+              pillarTitle: p.title || `Направление ${pIdx + 1}`,
+              step: s,
+              doneToday: isHabitDoneToday(s),
+              strength: getHabitStrength(s),
+              streak: getHabitStreak(s)
+            });
+          }
+        });
+      });
+      return list;
+    }
+
     function calcMandalaProgress(mandala) {
       let done = 0;
       const total = 64;
@@ -1069,6 +1187,9 @@
       document.getElementById('overallCount').textContent = `${progress.done} / ${progress.total}`;
       document.getElementById('overallProgressBar').style.width = `${progress.percent}%`;
 
+      // Блок ежедневных привычек поверх карточек
+      renderDailyHabitsBanner(mandala);
+
       // Переключатель режимов
       const focusBtn = document.getElementById('modeFocusBtn');
       const gridBtn = document.getElementById('modeGridBtn');
@@ -1088,6 +1209,63 @@
         fullGridView.classList.remove('hidden');
         renderFullGrid9x9(mandala);
       }
+    }
+
+    function renderDailyHabitsBanner(mandala) {
+      const banner = document.getElementById('dailyHabitsBanner');
+      const listEl = document.getElementById('dailyHabitsList');
+      const subEl = document.getElementById('habitsSummarySubtitle');
+      const avgBadge = document.getElementById('habitsAvgStrengthBadge');
+      if (!banner || !listEl) return;
+
+      const habits = getAllHabits(mandala);
+      if (habits.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      const doneTodayCount = habits.filter(h => h.doneToday).length;
+      const avgStrength = Math.round(habits.reduce((acc, h) => acc + h.strength, 0) / habits.length);
+
+      subEl.textContent = `${doneTodayCount} / ${habits.length} выполнено сегодня`;
+      avgBadge.textContent = `Сила ${avgStrength}%`;
+      avgBadge.style.backgroundColor = doneTodayCount === habits.length ? 'var(--success-bg)' : 'var(--accent-soft)';
+      avgBadge.style.color = doneTodayCount === habits.length ? 'var(--success-color)' : 'var(--button-color)';
+
+      listEl.innerHTML = '';
+      habits.forEach(item => {
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-2.5 px-2.5 py-2 rounded-2xl border border-custom transition ${item.doneToday ? 'cell-done' : ''}`;
+        row.style.backgroundColor = item.doneToday ? '' : 'var(--bg-color)';
+        row.innerHTML = `
+          <button type="button" class="habit-check-btn w-6 h-6 rounded-full shrink-0 flex items-center justify-center transition ${item.doneToday ? 'bg-emerald-500 text-white' : 'border-2 border-gray-400/50'}" aria-label="Отметить сегодня">
+            ${item.doneToday ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+          </button>
+          <div class="min-w-0 flex-1 cursor-pointer habit-open-btn">
+            <div class="text-xs font-semibold truncate ${item.doneToday ? 'line-through opacity-75' : ''}">${escapeHtml(item.step.text)}</div>
+            <div class="text-[10px] text-hint truncate">${escapeHtml(item.pillarTitle)} • серия ${item.streak} дн.</div>
+          </div>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background-color: var(--accent-soft); color: var(--button-color);">${item.strength}%</span>
+        `;
+
+        row.querySelector('.habit-check-btn').onclick = (e) => {
+          e.stopPropagation();
+          const nowDone = toggleHabitToday(item.step);
+          haptic(nowDone ? 'medium' : 'light');
+          saveState();
+          renderAll();
+        };
+
+        row.querySelector('.habit-open-btn').onclick = () => {
+          haptic('light');
+          state.viewMode = 'focus';
+          state.selectedPillarIndex = item.pIdx;
+          renderAll();
+        };
+
+        listEl.appendChild(row);
+      });
     }
 
     function renderFocusView(mandala) {
@@ -1199,28 +1377,38 @@
           } else {
             const step = pillar.steps[sIdx];
             const hasText = step.text.trim().length > 0;
-            cell.className = `card aspect-square rounded-2xl p-2 flex flex-col justify-between text-center cursor-pointer active:scale-95 transition relative ${step.done ? 'cell-done' : ''}`;
+            const isHabit = !!step.isHabit;
+            const habitDone = isHabit ? isHabitDoneToday(step) : false;
+            const habitStrength = isHabit ? getHabitStrength(step) : 0;
+            const isCompletedStyle = isHabit ? habitDone : step.done;
+
+            cell.className = `card aspect-square rounded-2xl p-2 flex flex-col justify-between text-center cursor-pointer active:scale-95 transition relative ${isCompletedStyle ? 'cell-done' : ''}`;
             cell.innerHTML = `
               <div class="w-full flex items-center justify-between">
-                <span class="text-[10px] text-hint font-medium">${sIdx + 1}</span>
-                <button type="button" class="toggle-step-btn w-6 h-6 rounded-full flex items-center justify-center transition ${step.done ? 'bg-emerald-500 text-white' : 'border border-custom'}" style="${step.done ? '' : 'background-color: var(--bg-color);'}" aria-label="Отметить">
-                  ${step.done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+                <span class="text-[10px] text-hint font-medium">${isHabit ? '🔥' : (sIdx + 1)}</span>
+                <button type="button" class="toggle-step-btn w-6 h-6 rounded-full flex items-center justify-center transition ${isCompletedStyle ? 'bg-emerald-500 text-white' : 'border border-custom'}" style="${isCompletedStyle ? '' : 'background-color: var(--bg-color);'}" aria-label="Отметить">
+                  ${isCompletedStyle ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
                 </button>
               </div>
               <div class="cell-text text-[11px] leading-tight line-clamp-3 my-auto ${hasText ? 'font-medium' : 'text-hint italic'}">
                 ${hasText ? escapeHtml(step.text) : 'Нажми, чтобы задать шаг'}
               </div>
-              <div class="h-1 flex justify-center">
-                ${step.note ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-500 opacity-70"></span>' : ''}
+              <div class="h-3 flex items-center justify-center">
+                ${isHabit ? `<span class="text-[9.5px] font-bold px-1.5 rounded-full" style="background-color: var(--accent-soft); color: var(--button-color);">${habitStrength}%</span>` : (step.note ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-500 opacity-70"></span>' : '')}
               </div>
             `;
 
-            // Нажатие на галочку — переключает выполнение
+            // Нажатие на галочку — переключает выполнение (или отметку за сегодня для привычки)
             const toggleBtn = cell.querySelector('.toggle-step-btn');
             toggleBtn.onclick = (e) => {
               e.stopPropagation();
-              step.done = !step.done;
-              haptic(step.done ? 'medium' : 'light');
+              if (isHabit) {
+                const nowDone = toggleHabitToday(step);
+                haptic(nowDone ? 'medium' : 'light');
+              } else {
+                step.done = !step.done;
+                haptic(step.done ? 'medium' : 'light');
+              }
               saveState();
               renderAll();
             };
@@ -1245,17 +1433,23 @@
         listEl.innerHTML = '';
         pillar.steps.forEach((step, sIdx) => {
           const hasText = step.text.trim().length > 0;
+          const isHabit = !!step.isHabit;
+          const habitDone = isHabit ? isHabitDoneToday(step) : false;
+          const habitStrength = isHabit ? getHabitStrength(step) : 0;
+          const habitStreak = isHabit ? getHabitStreak(step) : 0;
+          const isCompletedStyle = isHabit ? habitDone : step.done;
+
           const row = document.createElement('div');
-          row.className = `card rounded-2xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.99] transition ${step.done ? 'cell-done' : ''}`;
+          row.className = `card rounded-2xl p-3 flex items-center gap-3 cursor-pointer active:scale-[0.99] transition ${isCompletedStyle ? 'cell-done' : ''}`;
           row.innerHTML = `
-            <button type="button" class="toggle-step-btn w-7 h-7 rounded-full shrink-0 flex items-center justify-center transition ${step.done ? 'bg-emerald-500 text-white' : 'border-2 border-gray-400/50'}" aria-label="Отметить">
-              ${step.done ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+            <button type="button" class="toggle-step-btn w-7 h-7 rounded-full shrink-0 flex items-center justify-center transition ${isCompletedStyle ? 'bg-emerald-500 text-white' : 'border-2 border-gray-400/50'}" aria-label="Отметить">
+              ${isCompletedStyle ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
             </button>
             <div class="min-w-0 flex-1">
               <div class="cell-text text-sm leading-snug break-words ${hasText ? 'font-medium' : 'text-hint italic'}">
                 ${hasText ? escapeHtml(step.text) : `Шаг ${sIdx + 1} — нажми, чтобы заполнить`}
               </div>
-              ${step.note ? `<div class="text-xs text-hint mt-0.5 truncate">📝 ${escapeHtml(step.note)}</div>` : ''}
+              ${isHabit ? `<div class="text-[11px] font-semibold mt-0.5" style="color: var(--button-color);">🔥 Сила привычки: ${habitStrength}% • серия ${habitStreak} дн.</div>` : (step.note ? `<div class="text-xs text-hint mt-0.5 truncate">📝 ${escapeHtml(step.note)}</div>` : '')}
             </div>
             <svg class="w-4 h-4 text-hint shrink-0 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -1264,8 +1458,13 @@
 
           row.querySelector('.toggle-step-btn').onclick = (e) => {
             e.stopPropagation();
-            step.done = !step.done;
-            haptic(step.done ? 'medium' : 'light');
+            if (isHabit) {
+              const nowDone = toggleHabitToday(step);
+              haptic(nowDone ? 'medium' : 'light');
+            } else {
+              step.done = !step.done;
+              haptic(step.done ? 'medium' : 'light');
+            }
             saveState();
             renderAll();
           };
@@ -1350,6 +1549,7 @@
     // =====================================================
     let editContext = null;
     let editTempDone = false;
+    let editTempIsHabit = false;
 
     function openSheet(backdropId, sheetId) {
       document.getElementById(backdropId).classList.add('open');
@@ -1369,12 +1569,14 @@
       const noteGroup = document.getElementById('editNoteGroup');
       const noteInput = document.getElementById('editNoteInput');
       const doneGroup = document.getElementById('editDoneGroup');
+      const habitGroup = document.getElementById('editHabitGroup');
 
       if (ctx.type === 'goal') {
         titleEl.textContent = 'Главная цель';
         textInput.value = mandala.goal || '';
         noteGroup.classList.add('hidden');
         doneGroup.classList.add('hidden');
+        habitGroup.classList.add('hidden');
       } else if (ctx.type === 'pillar') {
         const p = mandala.pillars[ctx.pIdx];
         titleEl.textContent = `Направление ${ctx.pIdx + 1}`;
@@ -1382,14 +1584,18 @@
         noteGroup.classList.remove('hidden');
         noteInput.value = p.note || '';
         doneGroup.classList.add('hidden');
+        habitGroup.classList.add('hidden');
       } else if (ctx.type === 'step') {
         const s = mandala.pillars[ctx.pIdx].steps[ctx.sIdx];
         titleEl.textContent = `Шаг ${ctx.sIdx + 1}`;
         textInput.value = s.text || '';
         noteGroup.classList.remove('hidden');
         noteInput.value = s.note || '';
+        habitGroup.classList.remove('hidden');
         doneGroup.classList.remove('hidden');
-        editTempDone = !!s.done;
+        editTempIsHabit = !!s.isHabit;
+        editTempDone = editTempIsHabit ? isHabitDoneToday(s) : !!s.done;
+        updateEditHabitUI();
         updateEditDoneUI();
       }
 
@@ -1397,24 +1603,45 @@
       setTimeout(() => textInput.focus(), 180);
     }
 
+    function updateEditHabitUI() {
+      const sw = document.getElementById('editToggleHabitSwitch');
+      const knob = document.getElementById('editToggleHabitKnob');
+      if (!sw || !knob) return;
+      if (editTempIsHabit) {
+        sw.style.backgroundColor = 'var(--button-color)';
+        knob.style.transform = 'translateX(20px)';
+      } else {
+        sw.style.backgroundColor = 'rgba(156, 163, 175, 0.45)';
+        knob.style.transform = 'translateX(0px)';
+      }
+    }
+
     function updateEditDoneUI() {
       const label = document.getElementById('editToggleDoneLabel');
       const icon = document.getElementById('editToggleDoneIcon');
       const btn = document.getElementById('editToggleDoneBtn');
+      const prefix = editTempIsHabit ? 'Сегодня выполнено' : 'Выполнено';
       if (editTempDone) {
-        label.textContent = 'Выполнено ✓';
+        label.textContent = `${prefix} ✓`;
         btn.style.borderColor = 'var(--success-border)';
         btn.style.backgroundColor = 'var(--success-bg)';
         icon.className = 'w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center';
         icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
       } else {
-        label.textContent = 'Отметить выполненным';
+        label.textContent = editTempIsHabit ? 'Отметить за сегодня' : 'Отметить выполненным';
         btn.style.borderColor = 'var(--border-color)';
         btn.style.backgroundColor = 'var(--bg-color)';
         icon.className = 'w-6 h-6 rounded-full border-2 border-gray-400 flex items-center justify-center';
         icon.innerHTML = '';
       }
     }
+
+    document.getElementById('editToggleHabitBtn').onclick = () => {
+      editTempIsHabit = !editTempIsHabit;
+      haptic('light');
+      updateEditHabitUI();
+      updateEditDoneUI();
+    };
 
     document.getElementById('editToggleDoneBtn').onclick = () => {
       editTempDone = !editTempDone;
@@ -1437,7 +1664,16 @@
         const s = mandala.pillars[editContext.pIdx].steps[editContext.sIdx];
         s.text = val;
         s.note = note;
-        s.done = editTempDone;
+        s.isHabit = editTempIsHabit;
+        if (s.isHabit) {
+          if (!Array.isArray(s.habitHistory)) s.habitHistory = [];
+          const today = getTodayKey();
+          const idx = s.habitHistory.indexOf(today);
+          if (editTempDone && idx === -1) s.habitHistory.push(today);
+          if (!editTempDone && idx !== -1) s.habitHistory.splice(idx, 1);
+        } else {
+          s.done = editTempDone;
+        }
       }
 
       haptic('medium');
