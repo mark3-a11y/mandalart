@@ -1009,7 +1009,16 @@
           const combined = keys.map(k => values[k] || '').join('');
 
           if (combined) {
-            const parsed = JSON.parse(combined);
+            let parsed = null;
+            try {
+              parsed = JSON.parse(combined);
+            } catch (parseErr) {
+              console.warn('Corrupted CloudStorage JSON, repairing from local state:', parseErr);
+              await saveToCloud();
+              setSyncStatus('cloud', 'Облако восстановлено');
+              if (manual) showToast('Облако восстановлено из локальной копии');
+              return;
+            }
             if (parsed && Array.isArray(parsed.mandalas) && parsed.mandalas.length > 0) {
               state.mandalas = parsed.mandalas;
               state.activeMandalaId = parsed.activeMandalaId || parsed.mandalas[0].id;
