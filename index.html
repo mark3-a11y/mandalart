@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>8 граней цели — Мандала-чарт</title>
+  <title>8 Шагов К Цели — Мандала-чарт</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Tailwind CSS -->
@@ -457,7 +457,11 @@
     }
 
     const STORAGE_KEY = 'mandalart_tg_v2';
+    const CLOUD_META_KEY = 'mandalart_meta';
+    const CLOUD_CHUNK_PREFIX = 'mandalart_chunk_';
+    const CLOUD_CHUNK_SIZE = 1500;
     const LEGACY_KEYS = [
+      'mandalart_tg_app_v1',
       'mandalart_tg_v1',
       'mandalart_state',
       'mandalart_app_state',
@@ -592,11 +596,22 @@
 
     function normalizeMandala(rawM, idx = 0) {
       const today = getTodayKey();
-      const base = createEmptyMandala(rawM?.mainGoal || '');
+      const rawGoal = typeof rawM?.mainGoal === 'string'
+        ? rawM.mainGoal
+        : (typeof rawM?.goal === 'string' ? rawM.goal : (typeof rawM?.title === 'string' ? rawM.title : ''));
+      const base = createEmptyMandala(rawGoal);
       const pillars = Array.from({ length: 8 }, (_, pIdx) => {
         const rp = Array.isArray(rawM?.pillars) ? rawM.pillars[pIdx] : null;
         const steps = Array.from({ length: 8 }, (_, sIdx) => {
           const rs = Array.isArray(rp?.steps) ? rp.steps[sIdx] : null;
+          let habitHistory = {};
+          if (Array.isArray(rs?.habitHistory)) {
+            rs.habitHistory.forEach(dateKey => {
+              if (typeof dateKey === 'string' && dateKey) habitHistory[dateKey] = true;
+            });
+          } else if (rs?.habitHistory && typeof rs.habitHistory === 'object') {
+            habitHistory = { ...rs.habitHistory };
+          }
           return {
             text: typeof rs?.text === 'string' ? rs.text : (typeof rs?.title === 'string' ? rs.title : ''),
             done: !!rs?.done,
@@ -607,7 +622,7 @@
             habitFreq: ['daily', 'weekly', 'monthly'].includes(rs?.habitFreq) ? rs.habitFreq : 'daily',
             habitWeekDays: Array.isArray(rs?.habitWeekDays) && rs.habitWeekDays.length ? rs.habitWeekDays : [1, 2, 3, 4, 5],
             habitMonthDay: Math.min(31, Math.max(1, parseInt(rs?.habitMonthDay || 1, 10))),
-            habitHistory: (rs?.habitHistory && typeof rs.habitHistory === 'object') ? rs.habitHistory : {},
+            habitHistory,
           };
         });
         return {
@@ -619,7 +634,7 @@
       });
       return {
         id: rawM?.id || `m_restored_${idx}_${Date.now()}`,
-        mainGoal: typeof rawM?.mainGoal === 'string' ? rawM.mainGoal : (typeof rawM?.title === 'string' ? rawM.title : base.mainGoal),
+        mainGoal: rawGoal || base.mainGoal,
         difficulty: typeof rawM?.difficulty === 'number' ? rawM.difficulty : 3,
         createdAt: rawM?.createdAt || today,
         pillars,
@@ -636,12 +651,109 @@
             activeMandalaId: parsed.activeMandalaId || null,
           };
         }
-        if (parsed && (Array.isArray(parsed.pillars) || typeof parsed.mainGoal === 'string')) {
+        if (parsed && (Array.isArray(parsed.pillars) || typeof parsed.mainGoal === 'string' || typeof parsed.goal === 'string')) {
           const m = normalizeMandala(parsed);
           return { mandalas: [m], activeMandalaId: m.id };
         }
       } catch (e) {}
       return null;
+    }
+
+    function cloudGetItem(key) {
+      return new Promise((resolve, reject) => {
+        tg.CloudStorage.getItem(key, (err, value) => {
+          if (err) return reject(err);
+          resolve(value);
+        });
+      });
+    }
+
+    function cloudGetItems(keys) {
+      return new Promise((resolve, reject) => {
+        tg.CloudStorage.getItems(keys, (err, values) => {
+          if (err) return reject(err);
+          resolve(values || {});
+        });
+      });
+    }
+
+    function cloudSetItem(key, value) {
+      return new Promise((resolve, reject) => {
+        tg.CloudStorage.setItem(key, value, (err, ok) => {
+          if (err) return reject(err);
+          resolve(ok);
+        });
+      });
+    }
+
+    function cloudRemoveItems(keys) {
+      return new Promise((resolve, reject) => {
+        if (!keys || !keys.length) return resolve(true);
+        tg.CloudStorage.removeItems(keys, (err, ok) => {
+          if (err) return reject(err);
+          resolve(ok);
+        });
+      });
+    }
+
+    function splitIntoChunks(str, size) {
+      const chunks = [];
+      for (let i = 0; i < str.length; i += size) {
+        chunks.push(str.slice(i, i + size));
+      }
+      return chunks;
+    }
+
+    async function readChunkedCloudPayload() {
+      if (!isCloudStorageSupported()) return null;
+      const metaRaw = await cloudGetItem(CLOUD_META_KEY);
+      if (!metaRaw) return null;
+      const meta = JSON.parse(metaRaw);
+      const chunkCount = Number(meta.chunks) || 0;
+      if (chunkCount <= 0) return null;
+      const keys = Array.from({ length: chunkCount }, (_, i) => `${CLOUD_CHUNK_PREFIX}${i}`);
+      const values = await cloudGetItems(keys);
+      const combined = keys.map(k => values[k] || '').join('');
+      return parseAnySavedPayload(combined);
+    }
+
+    async function writeChunkedCloudPayload(serialized) {
+      if (!isCloudStorageSupported()) return false;
+      let prevCount = 0;
+      try {
+        const prevMetaRaw = await cloudGetItem(CLOUD_META_KEY);
+        if (prevMetaRaw) {
+          const prevMeta = JSON.parse(prevMetaRaw);
+          prevCount = Number(prevMeta.chunks) || 0;
+        }
+      } catch (e) {}
+
+      const chunks = splitIntoChunks(serialized, CLOUD_CHUNK_SIZE);
+      for (let i = 0; i < chunks.length; i++) {
+        await cloudSetItem(`${CLOUD_CHUNK_PREFIX}${i}`, chunks[i]);
+      }
+      await cloudSetItem(CLOUD_META_KEY, JSON.stringify({
+        chunks: chunks.length,
+        updatedAt: Date.now(),
+      }));
+
+      if (prevCount > chunks.length) {
+        const keysToRemove = [];
+        for (let i = chunks.length; i < prevCount; i++) {
+          keysToRemove.push(`${CLOUD_CHUNK_PREFIX}${i}`);
+        }
+        await cloudRemoveItems(keysToRemove);
+      }
+      return true;
+    }
+
+    function getActiveMandala() {
+      let m = state.mandalas.find(item => item.id === state.activeMandalaId);
+      if (!m) {
+        m = state.mandalas[0];
+        if (m) state.activeMandalaId = m.id;
+      }
+      return m;
     }
 
     function scoreMandalaContent(m) {
@@ -653,7 +765,7 @@
           if (s.text && s.text.trim()) score += 1;
           if (s.done) score += 2;
           if (s.isHabit) score += 2;
-          score += Object.keys(s.habitHistory || {}).length;
+          if (s.habitHistory) score += Object.keys(s.habitHistory).length;
         });
       });
       return score;
@@ -661,201 +773,41 @@
 
     function mergeRecoveredPayload(payload) {
       if (!payload || !Array.isArray(payload.mandalas) || !payload.mandalas.length) return false;
-      const existingIds = new Set(state.mandalas.map(m => m.id));
-      let added = 0;
-      payload.mandalas.forEach(m => {
-        if (!existingIds.has(m.id)) {
-          const currentScore = state.mandalas.reduce((acc, item) => acc + scoreMandalaContent(item), 0);
-          const incomingScore = scoreMandalaContent(m);
-          if (currentScore === 0 && state.mandalas.length === 1) {
-            state.mandalas = payload.mandalas;
-            state.activeMandalaId = payload.activeMandalaId || payload.mandalas[0].id;
-            added = payload.mandalas.length;
-          } else if (incomingScore > 0) {
-            state.mandalas.push(m);
-            added++;
-          }
-        }
-      });
-      return added > 0;
-    }
-
-    function recoverFromCloudAndLegacy(manual = false) {
-      let recoveredAny = false;
-
-      LEGACY_KEYS.forEach(key => {
-        try {
-          const raw = localStorage.getItem(key);
-          const payload = parseAnySavedPayload(raw);
-          if (mergeRecoveredPayload(payload)) recoveredAny = true;
-        } catch (e) {}
-      });
-
-      if (!isCloudStorageSupported()) {
-        if (recoveredAny) {
-          saveState();
-          renderAll();
-          if (manual) showToast('Данные восстановлены из локального хранилища');
-        } else if (manual) {
-          showToast('Старых записей в облаке не найдено');
-        }
-        return;
+      const incomingScore = payload.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
+      const currentScore = state.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
+      if (incomingScore > currentScore) {
+        state.mandalas = payload.mandalas;
+        state.activeMandalaId = payload.activeMandalaId || payload.mandalas[0].id;
+        return true;
       }
-
-      const candidateKeys = [STORAGE_KEY, ...LEGACY_KEYS];
-      const checkKeys = (keysToCheck) => {
-        let pending = keysToCheck.length;
-        if (!pending) return;
-        keysToCheck.forEach(key => {
-          tg.CloudStorage.getItem(key, (err, value) => {
-            if (!err && value) {
-              const payload = parseAnySavedPayload(value);
-              if (mergeRecoveredPayload(payload)) recoveredAny = true;
-            }
-            pending--;
-            if (pending === 0) {
-              if (recoveredAny) {
-                saveState();
-                renderAll();
-                saveStatus = {
-                  mode: 'cloud',
-                  label: 'Восстановлено и сохранено',
-                  detail: 'Облако Telegram + локально',
-                };
-                updateSaveStatusUI();
-                if (manual) showToast('Прогресс восстановлен из облака Telegram');
-              } else if (manual) {
-                showToast('Дополнительных данных в облаке не найдено');
-              }
-            }
-          });
-        });
-      };
-
-      if (typeof tg.CloudStorage.getKeys === 'function') {
-        tg.CloudStorage.getKeys((err, keys) => {
-          const mergedKeys = Array.from(new Set([
-            ...candidateKeys,
-            ...(!err && Array.isArray(keys) ? keys.filter(k => /mandal|goal|habit|state/i.test(k)) : []),
-          ]));
-          checkKeys(mergedKeys);
-        });
-      } else {
-        checkKeys(candidateKeys);
-      }
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = parseAnySavedPayload(raw);
-          if (parsed && parsed.mandalas.length) {
-            state.mandalas = parsed.mandalas;
-            state.activeMandalaId = parsed.activeMandalaId || parsed.mandalas[0].id;
-            saveStatus = {
-              mode: 'local',
-              label: 'Сохранено локально',
-              detail: 'Ожидание синхронизации с Telegram',
-            };
-          }
-        }
-      } catch (e) {
-        saveStatus = {
-          mode: 'unsaved',
-          label: 'Не сохранено',
-          detail: 'Ошибка доступа к хранилищу',
-        };
-      }
-      if (!state.activeMandalaId && state.mandalas[0]) {
-        state.activeMandalaId = state.mandalas[0].id;
-      }
-      updateSaveStatusUI();
-
-      if (isCloudStorageSupported()) {
-        tg.CloudStorage.getItem(STORAGE_KEY, (err, value) => {
-          if (!err && value) {
-            const parsed = parseAnySavedPayload(value);
-            if (parsed && parsed.mandalas.length) {
-              const cloudScore = parsed.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
-              const localScore = state.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
-              if (cloudScore >= localScore) {
-                state.mandalas = parsed.mandalas;
-                state.activeMandalaId = parsed.activeMandalaId || parsed.mandalas[0].id;
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                renderAll();
-              }
-              saveStatus = {
-                mode: 'cloud',
-                label: 'Сохранено в Telegram',
-                detail: 'Облачное хранилище синхронизировано',
-              };
-              updateSaveStatusUI();
-              return;
-            }
-          }
-          recoverFromCloudAndLegacy(false);
-        });
-      } else {
-        recoverFromCloudAndLegacy(false);
-      }
-    }
-
-    function saveState() {
-      try {
-        const serialized = JSON.stringify(state);
-        localStorage.setItem(STORAGE_KEY, serialized);
-        if (isCloudStorageSupported() && serialized.length < 4000) {
-          tg.CloudStorage.setItem(STORAGE_KEY, serialized, (err) => {
-            saveStatus = !err
-              ? { mode: 'cloud', label: 'Сохранено в Telegram', detail: 'Облачное хранилище актуально' }
-              : { mode: 'local', label: 'Сохранено локально', detail: 'Облако Telegram временно недоступно' };
-            updateSaveStatusUI();
-          });
-        } else {
-          saveStatus = {
-            mode: 'local',
-            label: 'Сохранено локально',
-            detail: serialized.length >= 4000 ? 'Объём превышает лимит облака' : 'Браузер / устройство',
-          };
-          updateSaveStatusUI();
-        }
-      } catch (e) {
-        saveStatus = {
-          mode: 'unsaved',
-          label: 'Не сохранено',
-          detail: 'Проверьте свободное место в памяти',
-        };
-        updateSaveStatusUI();
-      }
-    }
-
-    function isLastTwoDaysOfMonth(dateObj) {
-      const year = dateObj.getFullYear();
-      const month = dateObj.getMonth();
-      const lastDay = new Date(year, month + 1, 0).getDate();
-      return dateObj.getDate() >= lastDay - 1;
-    }
-
-    function getActiveMandala() {
-      return state.mandalas.find(m => m.id === state.activeMandalaId) || state.mandalas[0];
+      return false;
     }
 
     function getHabitTargetDays(step) {
-      return HABIT_TARGETS[step?.habitFreq || 'daily'] || 14;
+      return HABIT_TARGETS[step?.habitFreq] || HABIT_TARGETS.daily;
     }
 
     function isHabitScheduledOnDate(step, dateObj) {
-      const freq = step?.habitFreq || 'daily';
+      if (!step || !step.isHabit) return false;
+      const freq = step.habitFreq || 'daily';
       if (freq === 'daily') return true;
       if (freq === 'weekly') {
-        const days = Array.isArray(step.habitWeekDays) && step.habitWeekDays.length ? step.habitWeekDays : [1, 2, 3, 4, 5];
+        const days = Array.isArray(step.habitWeekDays) && step.habitWeekDays.length
+          ? step.habitWeekDays
+          : [1, 2, 3, 4, 5];
         return days.includes(dateObj.getDay());
       }
       if (freq === 'monthly') {
-        return dateObj.getDate() === Math.min(31, Math.max(1, parseInt(step.habitMonthDay || 1, 10)));
+        const targetDay = Math.min(31, Math.max(1, parseInt(step.habitMonthDay || 1, 10)));
+        const lastDayOfMonth = new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0).getDate();
+        return dateObj.getDate() === Math.min(targetDay, lastDayOfMonth);
       }
       return true;
+    }
+
+    function isLastTwoDaysOfMonth(dateObj) {
+      const lastDay = new Date(dateObj.getFullYear(), dateObj.getMonth() + 1, 0).getDate();
+      return dateObj.getDate() >= lastDay - 1;
     }
 
     function getLastScheduledKeys(step, count) {
@@ -972,162 +924,309 @@
       const circ = 125.66;
       ring.style.strokeDashoffset = String(circ - (circ * pct) / 100);
 
-      const reportMsg = doneCount === 64
-        ? 'Поздравляем! Все 64 шага закрыты!'
-        : `Закрыто ${doneCount}, осталось ${64 - doneCount}. Двигайся маленькими шагами.`;
-      const showMonthlyOnHome = isLastTwoDaysOfMonth(getShiftedNow());
-      document.getElementById('monthlyReportCard').classList.toggle('hidden', !showMonthlyOnHome);
-      document.getElementById('monthlyBadge').textContent = `${pct}%`;
-      document.getElementById('monthlyReportText').textContent = reportMsg;
-      document.getElementById('settingsMonthlyBadge').textContent = `${pct}%`;
-      document.getElementById('settingsMonthlyText').textContent = reportMsg;
+      // Мини-отчёт месяца (на главном экране только в 2 последних дня месяца, в настройках — всегда)
+      const nowShifted = getShiftedNow();
+      const remaining = 64 - doneCount;
+      const reportMsg = remaining === 0
+        ? 'Все 64 шага закрыты! Цель достигнута.'
+        : `Закрыто ${doneCount} из 64 шагов. Осталось ${remaining}.`;
+      const monthlyCard = document.getElementById('monthlyReportCard');
+      if (monthlyCard) {
+        monthlyCard.classList.toggle('hidden', !isLastTwoDaysOfMonth(nowShifted));
+        document.getElementById('monthlyReportText').textContent = reportMsg;
+        document.getElementById('monthlyBadge').textContent = `${pct}%`;
+      }
+      const settingsMonthlyText = document.getElementById('settingsMonthlyText');
+      const settingsMonthlyBadge = document.getElementById('settingsMonthlyBadge');
+      if (settingsMonthlyText) settingsMonthlyText.textContent = reportMsg;
+      if (settingsMonthlyBadge) settingsMonthlyBadge.textContent = `${pct}%`;
 
-      renderTodayHabits(m);
-      renderNextSteps(m);
-      renderMicroCalendar(m);
-      renderTableView(m);
-      updateSaveStatusUI();
-    }
-
-    function renderTodayHabits(m) {
-      const list = document.getElementById('todayHabitsList');
-      const countEl = document.getElementById('todayHabitsCount');
-      const todayDate = getShiftedNow();
+      // Привычки на сегодня
       const todayKey = getTodayKey();
-      const items = [];
-
+      const todayHabits = [];
       m.pillars.forEach((p, pIdx) => {
         p.steps.forEach((s, sIdx) => {
-          if (s.isHabit && isHabitScheduledOnDate(s, todayDate)) {
-            items.push({ pIdx, sIdx, s, pTitle: p.title || 'Без названия' });
+          if (s.isHabit && s.text && s.text.trim() && isHabitScheduledOnDate(s, nowShifted)) {
+            todayHabits.push({ pIdx, sIdx, pillarTitle: p.title, step: s });
           }
         });
       });
 
-      const doneToday = items.filter(it => !!(it.s.habitHistory || {})[todayKey]).length;
-      countEl.textContent = `${doneToday}/${items.length}`;
+      const doneTodayCount = todayHabits.filter(h => !!(h.step.habitHistory && h.step.habitHistory[todayKey])).length;
+      document.getElementById('todayHabitsCount').textContent = `${doneTodayCount}/${todayHabits.length}`;
+      const habitsList = document.getElementById('todayHabitsList');
+      habitsList.innerHTML = '';
 
-      if (!items.length) {
-        list.innerHTML = `
-          <div class="py-2 text-center space-y-1.5">
-            <button id="emptyHabitsHintBtn" type="button" class="text-xs font-medium text-blue-600 dark:text-blue-400 underline underline-offset-4">
-              На сегодня заданий не запланировано
-            </button>
-            <div id="emptyHabitsTip" class="hidden text-[11px] text-hint leading-relaxed px-2">
-              Откройте <button id="jumpToTableFromTipBtn" type="button" class="font-semibold text-blue-600 dark:text-blue-400 underline">таблицу 3×3</button>, выберите любой шаг и включите тумблер «Повторяющееся задание».
-            </div>
+      if (!todayHabits.length) {
+        const emptyWrap = document.createElement('div');
+        emptyWrap.className = 'text-xs text-hint space-y-2';
+        emptyWrap.innerHTML = `
+          <button type="button" id="emptyHabitsHintToggle" class="text-left text-blue-600 dark:text-blue-400 underline underline-offset-2 font-medium">
+            На сегодня заданий не запланировано
+          </button>
+          <div id="emptyHabitsHintBox" class="hidden p-2.5 rounded-xl border border-custom text-[11px] leading-relaxed space-y-1.5" style="background-color: var(--bg-color);">
+            <div>Открой любое направление в таблице 3×3, нажми на шаг и включи переключатель <strong>«Повторяющееся задание»</strong> — оно появится здесь по расписанию.</div>
+            <button type="button" id="hintGoToTableBtn" class="text-blue-600 dark:text-blue-400 font-semibold">Перейти к таблице 3×3 →</button>
           </div>
         `;
-        const hintBtn = document.getElementById('emptyHabitsHintBtn');
-        const tipBox = document.getElementById('emptyHabitsTip');
-        const jumpBtn = document.getElementById('jumpToTableFromTipBtn');
-        if (hintBtn && tipBox) {
-          hintBtn.addEventListener('click', () => tipBox.classList.toggle('hidden'));
-        }
-        if (jumpBtn) {
-          jumpBtn.addEventListener('click', () => {
-            document.getElementById('tableScreen')?.scrollIntoView({ behavior: 'smooth' });
+        habitsList.appendChild(emptyWrap);
+        emptyWrap.querySelector('#emptyHabitsHintToggle').addEventListener('click', () => {
+          emptyWrap.querySelector('#emptyHabitsHintBox').classList.toggle('hidden');
+        });
+        emptyWrap.querySelector('#hintGoToTableBtn').addEventListener('click', () => {
+          document.getElementById('tableScreen').scrollIntoView({ behavior: 'smooth' });
+        });
+      } else {
+        todayHabits.forEach(({ pIdx, sIdx, pillarTitle, step }) => {
+          const isDone = !!(step.habitHistory && step.habitHistory[todayKey]);
+          const strength = getHabitStrength(step);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-custom transition';
+          row.style.backgroundColor = isDone ? 'rgba(52,199,89,0.12)' : 'var(--bg-color)';
+          row.innerHTML = `
+            <button type="button" class="habit-toggle w-6 h-6 rounded-full shrink-0 flex items-center justify-center border ${isDone ? 'bg-green-500 border-green-500 text-white' : 'border-gray-400/50'}">
+              ${isDone ? '✓' : ''}
+            </button>
+            <button type="button" class="habit-edit min-w-0 flex-1 text-left">
+              <div class="text-xs font-semibold truncate ${isDone ? 'line-through text-hint' : ''}">${step.text}</div>
+              <div class="text-[10px] text-hint truncate">${pillarTitle || 'Направление'} · сила ${strength}%</div>
+            </button>
+          `;
+          row.querySelector('.habit-toggle').addEventListener('click', () => {
+            if (!step.habitHistory) step.habitHistory = {};
+            step.habitHistory[todayKey] = !isDone;
+            saveState();
+            renderAll();
           });
-        }
-        return;
+          row.querySelector('.habit-edit').addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
+          habitsList.appendChild(row);
+        });
       }
 
-      list.innerHTML = '';
-      items.forEach(({ pIdx, sIdx, s, pTitle }) => {
-        const checked = !!(s.habitHistory || {})[todayKey];
-        const strength = getHabitStrength(s);
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border border-custom';
-        row.style.backgroundColor = 'var(--bg-color)';
-        row.innerHTML = `
-          <button type="button" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${checked ? 'bg-green-500 border-green-500 text-white' : 'border-gray-400'}">
-              ${checked ? '✓' : ''}
-            </span>
-            <span class="min-w-0">
-              <span class="block text-xs font-semibold truncate ${checked ? 'line-through text-hint' : ''}">${s.text || 'Без названия'}</span>
-              <span class="block text-[10px] text-hint truncate">${pTitle} · Сила ${strength}%</span>
-            </span>
-          </button>
-          <button type="button" class="text-[11px] font-semibold text-hint px-2 py-1">Изм.</button>
-        `;
-        const [toggleBtn, editBtn] = row.querySelectorAll('button');
-        toggleBtn.addEventListener('click', () => {
-          if (!s.habitHistory) s.habitHistory = {};
-          s.habitHistory[todayKey] = !s.habitHistory[todayKey];
-          if (s.habitHistory[todayKey] && tg?.HapticFeedback) {
-            tg.HapticFeedback.notificationOccurred('success');
-          }
-          saveState();
-          renderAll();
-        });
-        editBtn.addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
-        list.appendChild(row);
-      });
-    }
-
-    function renderNextSteps(m) {
-      const wrap = document.getElementById('nextStepsList');
-      const candidates = [];
+      // Что делать дальше (до 3 незакрытых обычных шагов)
+      const nextSteps = [];
       m.pillars.forEach((p, pIdx) => {
         p.steps.forEach((s, sIdx) => {
-          if (!s.isHabit && s.text && !s.done) {
-            candidates.push({ pIdx, sIdx, s, pTitle: p.title || 'Направление' });
+          if (!s.isHabit && !s.done && s.text && s.text.trim()) {
+            nextSteps.push({ pIdx, sIdx, pillarTitle: p.title, step: s });
           }
         });
       });
+      const nextList = document.getElementById('nextStepsList');
+      nextList.innerHTML = '';
+      if (!nextSteps.length) {
+        nextList.innerHTML = '<div class="text-xs text-hint">Добавь конкретные шаги в таблице 3×3, чтобы видеть их здесь.</div>';
+      } else {
+        nextSteps.slice(0, 3).forEach(({ pIdx, sIdx, pillarTitle, step }) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border border-custom text-left transition active:scale-[0.99]';
+          item.style.backgroundColor = 'var(--bg-color)';
+          item.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">${step.text}</div>
+              <div class="text-[10px] text-hint truncate">${pillarTitle || 'Направление'}</div>
+            </div>
+            <span class="text-xs font-bold text-blue-600 dark:text-blue-400 shrink-0">›</span>
+          `;
+          item.addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
+          nextList.appendChild(item);
+        });
+      }
 
-      if (!candidates.length) {
-        wrap.innerHTML = `<div class="text-xs text-hint">Добавь шаги в таблице ниже, чтобы увидеть подсказки.</div>`;
+      // Микро-календарь на 7 дней
+      const calGrid = document.getElementById('microCalendarGrid');
+      if (calGrid) {
+        calGrid.innerHTML = '';
+        const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+        for (let offset = 6; offset >= 0; offset--) {
+          const d = new Date(nowShifted);
+          d.setDate(d.getDate() - offset);
+          const key = formatDateKey(d);
+          let planned = 0;
+          let completed = 0;
+          m.pillars.forEach(p => {
+            p.steps.forEach(s => {
+              if (s.isHabit && s.text && s.text.trim() && isHabitScheduledOnDate(s, d)) {
+                planned++;
+                if (s.habitHistory && s.habitHistory[key]) completed++;
+              }
+            });
+          });
+          const isToday = offset === 0;
+          const cell = document.createElement('div');
+          cell.className = `rounded-xl py-1.5 px-1 border ${isToday ? 'border-blue-500 bg-blue-500/10' : 'border-custom'}`;
+          cell.style.backgroundColor = !isToday && planned > 0 && completed === planned
+            ? 'rgba(52,199,89,0.16)'
+            : (!isToday ? 'var(--bg-color)' : '');
+          cell.innerHTML = `
+            <div class="text-[9px] text-hint font-semibold">${dayNames[d.getDay()]}</div>
+            <div class="text-[11px] font-bold">${d.getDate()}</div>
+            <div class="text-[9px] font-semibold ${planned > 0 && completed === planned ? 'text-green-600 dark:text-green-400' : 'text-hint'}">${planned ? `${completed}/${planned}` : '·'}</div>
+          `;
+          calGrid.appendChild(cell);
+        }
+      }
+
+      renderTableView(m);
+    }
+
+    async function recoverFromCloudAndLegacy(manual = false) {
+      let recoveredAny = false;
+
+      LEGACY_KEYS.forEach(key => {
+        try {
+          const raw = localStorage.getItem(key);
+          const payload = parseAnySavedPayload(raw);
+          if (mergeRecoveredPayload(payload)) recoveredAny = true;
+        } catch (e) {}
+      });
+
+      if (!isCloudStorageSupported()) {
+        if (recoveredAny) {
+          saveState();
+          renderAll();
+          if (manual) showToast('Данные восстановлены из локального хранилища');
+        } else if (manual) {
+          showToast('Старых записей в облаке не найдено');
+        }
         return;
       }
 
-      wrap.innerHTML = '';
-      candidates.slice(0, 3).forEach(({ pIdx, sIdx, s, pTitle }) => {
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.className = 'w-full flex items-center justify-between p-2.5 rounded-xl border border-custom text-left';
-        el.style.backgroundColor = 'var(--bg-color)';
-        el.innerHTML = `
-          <span class="min-w-0">
-            <span class="block text-xs font-semibold truncate">${s.text}</span>
-            <span class="block text-[10px] text-hint truncate">${pTitle}${s.difficulty ? ` · Трудность ${s.difficulty}/5` : ''}</span>
-          </span>
-          <span class="text-[11px] font-semibold text-blue-500 shrink-0 ml-2">Открыть</span>
-        `;
-        el.addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
-        wrap.appendChild(el);
-      });
+      try {
+        const chunkedPayload = await readChunkedCloudPayload();
+        if (mergeRecoveredPayload(chunkedPayload)) recoveredAny = true;
+      } catch (e) {}
+
+      const candidateKeys = [STORAGE_KEY, ...LEGACY_KEYS];
+      const checkKeys = (keysToCheck) => {
+        let pending = keysToCheck.length;
+        if (!pending) return;
+        keysToCheck.forEach(key => {
+          tg.CloudStorage.getItem(key, (err, value) => {
+            if (!err && value) {
+              const payload = parseAnySavedPayload(value);
+              if (mergeRecoveredPayload(payload)) recoveredAny = true;
+            }
+            pending--;
+            if (pending === 0) {
+              if (recoveredAny) {
+                saveState();
+                renderAll();
+                saveStatus = {
+                  mode: 'cloud',
+                  label: 'Восстановлено и сохранено',
+                  detail: 'Облако Telegram + локально',
+                };
+                updateSaveStatusUI();
+                if (manual) showToast('Прогресс восстановлен из облака Telegram');
+              } else if (manual) {
+                showToast('Дополнительных данных в облаке не найдено');
+              }
+            }
+          });
+        });
+      };
+
+      if (typeof tg.CloudStorage.getKeys === 'function') {
+        tg.CloudStorage.getKeys((err, keys) => {
+          const mergedKeys = Array.from(new Set([
+            ...candidateKeys,
+            ...(!err && Array.isArray(keys) ? keys.filter(k => /mandal|goal|habit|state/i.test(k) && !k.startsWith(CLOUD_CHUNK_PREFIX) && k !== CLOUD_META_KEY) : []),
+          ]));
+          checkKeys(mergedKeys);
+        });
+      } else {
+        checkKeys(candidateKeys);
+      }
     }
 
-    function renderMicroCalendar(m) {
-      const grid = document.getElementById('microCalendarGrid');
-      const now = getShiftedNow();
-      const labels = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-      grid.innerHTML = '';
-
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(d.getDate() - i);
-        const key = formatDateKey(d);
-        let planned = 0;
-        let done = 0;
-        m.pillars.forEach(p => p.steps.forEach(s => {
-          if (s.isHabit && isHabitScheduledOnDate(s, d)) {
-            planned++;
-            if ((s.habitHistory || {})[key]) done++;
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('mandalart_tg_app_v1');
+        if (raw) {
+          const parsed = parseAnySavedPayload(raw);
+          if (parsed && parsed.mandalas.length) {
+            state.mandalas = parsed.mandalas;
+            state.activeMandalaId = parsed.activeMandalaId || parsed.mandalas[0].id;
+            saveStatus = {
+              mode: 'local',
+              label: 'Сохранено локально',
+              detail: 'Ожидание синхронизации с Telegram',
+            };
           }
-        }));
-        const full = planned > 0 && done === planned;
-        const cell = document.createElement('div');
-        cell.className = `rounded-xl p-1.5 border ${i === 0 ? 'border-blue-500' : 'border-custom'}`;
-        cell.style.backgroundColor = full ? 'rgba(52, 199, 89, 0.14)' : 'var(--bg-color)';
-        cell.innerHTML = `
-          <div class="text-[10px] font-semibold text-hint">${labels[d.getDay()]}</div>
-          <div class="text-xs font-bold">${d.getDate()}</div>
-          <div class="text-[10px] font-semibold ${full ? 'text-green-600 dark:text-green-400' : 'text-hint'}">${planned ? `${done}/${planned}` : '—'}</div>
-        `;
-        grid.appendChild(cell);
+        }
+      } catch (e) {
+        saveStatus = {
+          mode: 'unsaved',
+          label: 'Не сохранено',
+          detail: 'Ошибка доступа к хранилищу',
+        };
+      }
+      if (!state.activeMandalaId && state.mandalas[0]) {
+        state.activeMandalaId = state.mandalas[0].id;
+      }
+      updateSaveStatusUI();
+
+      if (isCloudStorageSupported()) {
+        readChunkedCloudPayload()
+          .then((parsed) => {
+            if (parsed && parsed.mandalas.length) {
+              const cloudScore = parsed.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
+              const localScore = state.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
+              if (cloudScore >= localScore) {
+                state.mandalas = parsed.mandalas;
+                state.activeMandalaId = parsed.activeMandalaId || parsed.mandalas[0].id;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderAll();
+              }
+              saveStatus = {
+                mode: 'cloud',
+                label: 'Сохранено в Telegram',
+                detail: 'Облачное хранилище синхронизировано',
+              };
+              updateSaveStatusUI();
+              return;
+            }
+            recoverFromCloudAndLegacy(false);
+          })
+          .catch(() => {
+            recoverFromCloudAndLegacy(false);
+          });
+      } else {
+        recoverFromCloudAndLegacy(false);
+      }
+    }
+
+    function saveState() {
+      try {
+        const serialized = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        if (isCloudStorageSupported()) {
+          writeChunkedCloudPayload(serialized)
+            .then(() => {
+              saveStatus = { mode: 'cloud', label: 'Сохранено в Telegram', detail: 'Облачное хранилище актуально' };
+              updateSaveStatusUI();
+            })
+            .catch(() => {
+              saveStatus = { mode: 'local', label: 'Сохранено локально', detail: 'Облако Telegram временно недоступно' };
+              updateSaveStatusUI();
+            });
+        } else {
+          saveStatus = {
+            mode: 'local',
+            label: 'Сохранено локально',
+            detail: 'Браузер / устройство',
+          };
+          updateSaveStatusUI();
+        }
+      } catch (e) {
+        saveStatus = {
+          mode: 'unsaved',
+          label: 'Не сохранено',
+          detail: 'Проверьте свободное место в памяти',
+        };
+        updateSaveStatusUI();
       }
     }
 
