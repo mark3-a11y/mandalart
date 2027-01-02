@@ -180,7 +180,6 @@
         <!-- Компактная шапка с кольцом прогресса -->
         <header class="card rounded-2xl p-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 cursor-pointer flex-1" id="openGoalEditBtn">
-            <!-- Кольцо прогресса (Apple Activity style) -->
             <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
               <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
                 <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="5"></circle>
@@ -200,16 +199,16 @@
               <div class="text-[11px] text-hint"><span id="doneCountText">0</span> / 64 шагов закрыто</div>
             </div>
           </div>
-
-          <button id="openMenuBtn" type="button" class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0" aria-label="Меню">
+          <button id="openMenuBtn" type="button" class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0" aria-label="Настройки">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
             </svg>
           </button>
         </header>
 
-        <!-- Ежемесячный мини-отчёт -->
-        <div id="monthlyReportCard" class="accent-report rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <!-- Ежемесячный мини-отчёт (показывается только в 2 последних дня месяца) -->
+        <div id="monthlyReportCard" class="hidden accent-report rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div>
             <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Мини-отчёт месяца</div>
             <div id="monthlyReportText" class="text-[11px] text-hint">Осталось 64 шага — начни с одного простого.</div>
@@ -221,12 +220,10 @@
         <div class="card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-green-500"></span>
-            <div>
+              <span class="w-2 h-2 rounded-full bg-green-500"></span>
               <h2 class="text-sm font-bold">Привычки на сегодня</h2>
             </div>
-          </div>
-          <span id="todayHabitsCount" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400">0/0</span>
+            <span id="todayHabitsCount" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400">0/0</span>
           </div>
           <div id="todayHabitsList" class="space-y-2 max-h-[34vh] overflow-y-auto no-scrollbar"></div>
         </div>
@@ -254,7 +251,7 @@
     <!-- ==================== ЭКРАН 2: КАЛЕНДАРЬ И ТАБЛИЦА ==================== -->
     <section id="tableScreen" class="snap-screen max-w-xl mx-auto w-full px-4 pt-3 pb-8 space-y-3">
 
-      <!-- Кнопка возврата наверх + заголовок -->
+      <!-- Кнопка возврата наверх -->
       <div class="flex items-center justify-between">
         <button id="scrollToTopBtn" type="button" class="px-3 py-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold flex items-center gap-1">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -262,19 +259,17 @@
           </svg>
           <span>К делам</span>
         </button>
-        <span class="text-xs font-semibold text-hint">Обзор и расписание</span>
       </div>
 
-      <!-- Общий микро-календарь на 7 дней для всех повторяющихся заданий -->
+      <!-- Общий микро-календарь на 7 дней -->
       <div class="card rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold">Календарь привычек (7 дней)</h3>
-          <span class="text-[10px] text-hint">Запланировано / выполнено</span>
+          <h3 class="text-xs font-bold">Календарь привычек</h3>
         </div>
         <div id="microCalendarGrid" class="grid grid-cols-7 gap-1.5 text-center"></div>
       </div>
 
-      <!-- Навигация внутри таблицы (Обзор 3×3 или конкретное направление) -->
+      <!-- Навигация внутри таблицы -->
       <div id="tableViewCard" class="card rounded-2xl p-3 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div id="pillarNavControls" class="hidden flex items-center gap-1.5 w-full justify-between">
@@ -287,16 +282,14 @@
             <button id="editActivePillarBtn" type="button" class="px-2 py-1.5 rounded-lg btn-secondary text-xs font-semibold">Изм.</button>
           </div>
           <div id="overviewHeader" class="flex items-center justify-between w-full">
-            <span class="text-xs font-bold">8 направлений цели</span>
-            <span class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">Нажми на блок</span>
+            <span id="overviewHeaderTitle" class="text-xs font-bold">одна цель - восемь шагов</span>
+            <button id="toggleFullGridBtn" type="button" class="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-semibold">Развернуть 9×9</button>
           </div>
         </div>
 
-        <!-- Сетка 3×3 (без лишней нумерации) -->
         <div id="overviewGrid" class="grid grid-cols-3 gap-2"></div>
-
-        <!-- Список 8 шагов внутри выбранного направления -->
-        <div id="pillarStepsList" class="hidden space-y-2"></div>
+        <div id="pillarStepsGrid" class="hidden grid-cols-3 gap-2"></div>
+        <div id="fullGrid9x9" class="hidden overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
     </section>
@@ -315,7 +308,7 @@
       <textarea id="editInput" rows="3" placeholder="Введи формулировку..." class="w-full rounded-xl p-3 text-sm border border-custom outline-none focus:ring-2 focus:ring-blue-500/40" style="background-color: var(--bg-color); color: var(--text-color);"></textarea>
     </div>
 
-    <!-- Необязательный переключатель трудности для шагов и направлений -->
+    <!-- Необязательный переключатель трудности -->
     <div id="difficultyToggleRow" class="hidden flex items-center justify-between p-3 rounded-xl border border-custom mb-2" style="background-color: var(--bg-color);">
       <div>
         <div class="text-xs font-semibold">Оценить трудность</div>
@@ -357,59 +350,89 @@
       <div id="habitScheduleWrap" class="hidden p-3 rounded-xl border border-custom space-y-2.5" style="background-color: var(--bg-color);">
         <div class="text-xs font-semibold">Регулярность</div>
         <div class="grid grid-cols-3 gap-1 ios-segmented">
-          <button type="button" data-freq="daily" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold transition">Ежедневно</button>
-          <button type="button" data-freq="weekly" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold transition">Дни недели</button>
-          <button type="button" data-freq="monthly" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold transition">Ежемесячно</button>
+          <button type="button" data-freq="daily" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold">Ежедневно</button>
+          <button type="button" data-freq="weekly" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold">Дни недели</button>
+          <button type="button" data-freq="monthly" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold">Раз в месяц</button>
         </div>
-        <p id="habitTargetHint" class="text-[11px] text-hint leading-snug"></p>
+        <div id="habitTargetHint" class="text-[11px] text-hint leading-relaxed"></div>
 
-        <div id="weeklyDaysWrap" class="hidden pt-1">
-          <div class="text-[11px] text-hint mb-1.5">Выберите дни недели:</div>
-          <div class="grid grid-cols-7 gap-1">
-            <button type="button" data-dow="1" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Пн</button>
-            <button type="button" data-dow="2" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Вт</button>
-            <button type="button" data-dow="3" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Ср</button>
-            <button type="button" data-dow="4" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Чт</button>
-            <button type="button" data-dow="5" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Пт</button>
-            <button type="button" data-dow="6" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Сб</button>
-            <button type="button" data-dow="0" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Вс</button>
-          </div>
+        <div id="weeklyDaysWrap" class="hidden grid grid-cols-7 gap-1">
+          <button type="button" data-dow="1" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Пн</button>
+          <button type="button" data-dow="2" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Вт</button>
+          <button type="button" data-dow="3" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Ср</button>
+          <button type="button" data-dow="4" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Чт</button>
+          <button type="button" data-dow="5" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Пт</button>
+          <button type="button" data-dow="6" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Сб</button>
+          <button type="button" data-dow="0" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Вс</button>
         </div>
 
-        <div id="monthlyDayWrap" class="hidden pt-1 flex items-center justify-between">
-          <span class="text-[11px] text-hint">Число месяца:</span>
-          <input id="monthlyDayInput" type="number" min="1" max="31" value="1" class="w-16 text-center rounded-lg py-1 text-xs font-semibold border border-custom" style="background-color: var(--secondary-bg-color); color: var(--text-color);" />
+        <div id="monthlyDayWrap" class="hidden flex items-center justify-between gap-2">
+          <span class="text-xs text-hint">Число месяца</span>
+          <input id="monthlyDayInput" type="number" min="1" max="31" value="1" class="w-20 rounded-lg px-2.5 py-1.5 text-xs font-semibold border border-custom text-center" style="background-color: var(--secondary-bg-color); color: var(--text-color);" />
         </div>
       </div>
-
-      <button id="editToggleDoneBtn" type="button" class="w-full py-2.5 rounded-xl text-xs font-semibold btn-secondary">Отметить выполненным</button>
     </div>
 
     <div id="editHistoryText" class="text-[11px] text-hint mb-3"></div>
 
-    <div class="flex gap-2">
-      <button id="saveEditBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold btn-primary">Сохранить</button>
-      <button id="shareAchievementBtn" type="button" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold btn-secondary">Постер</button>
+    <div class="flex flex-wrap gap-2">
+      <button id="editToggleDoneBtn" type="button" class="flex-1 py-2.5 rounded-xl btn-secondary text-xs font-semibold">Отметить выполненным</button>
+      <button id="shareAchievementBtn" type="button" class="hidden py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold">Постер</button>
+      <button id="saveEditBtn" type="button" class="flex-1 py-2.5 rounded-xl btn-primary text-xs font-semibold">Сохранить</button>
     </div>
   </div>
 
-  <!-- ==================== ШТОРКА МЕНЮ ==================== -->
+  <!-- ==================== ШТОРКА НАСТРОЕК ==================== -->
   <div id="menuBackdrop" class="sheet-backdrop"></div>
   <div id="menuSheet" class="sheet-panel max-w-xl mx-auto px-4 pt-3">
     <div class="w-10 h-1 rounded-full bg-gray-400/40 mx-auto mb-3"></div>
     <div class="flex items-center justify-between mb-3">
-      <h2 class="text-base font-bold">Управление</h2>
+      <h2 class="text-base font-bold">Настройки</h2>
       <button id="closeMenuSheetBtn" type="button" class="text-xs font-semibold text-hint px-2 py-1">Закрыть</button>
     </div>
 
-    <div class="space-y-2 mb-4">
-      <button id="addHomeScreenBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Добавить на экран «Домой»</button>
-      <button id="loadExampleBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Загрузить пример мандалы</button>
-      <button id="newMandalaBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Создать новую цель</button>
-      <button id="exportJsonBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Экспорт данных (JSON)</button>
+    <div id="saveStatusCard" class="flex items-center justify-between gap-2 p-3 rounded-xl border border-custom mb-3" style="background-color: var(--bg-color);">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="saveStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+        <div class="min-w-0">
+          <div id="saveStatusTitle" class="text-xs font-semibold truncate">Проверка сохранения...</div>
+          <div id="saveStatusSub" class="text-[10px] text-hint truncate">Локально и облако Telegram</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="syncNowBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[11px] font-semibold">Обновить</button>
+        <button id="recoverCloudBtn" type="button" class="px-2.5 py-1.5 rounded-lg btn-secondary text-[11px] font-semibold">Восстановить</button>
+      </div>
     </div>
 
-    <div class="text-[11px] font-semibold text-hint mb-1.5">Ваши цели</div>
+    <div id="settingsMonthlyWrap" class="accent-report rounded-xl p-3 mb-3 flex items-center justify-between gap-2">
+      <div>
+        <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Мини-отчёт месяца</div>
+        <div id="settingsMonthlyText" class="text-[11px] text-hint">Закрыто 0 из 64 шагов.</div>
+      </div>
+      <span id="settingsMonthlyBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-500 text-white shrink-0">0%</span>
+    </div>
+
+    <div class="space-y-2 mb-4">
+      <button id="addHomeScreenBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Добавить ярлык приложения на рабочий стол</button>
+      <button id="loadExampleBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Загрузить пример мандалы</button>
+      <button id="exportJsonBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Экспорт данных (JSON)</button>
+      <button id="ideaDescBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Описание идеи</button>
+      <button id="aboutAppBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">О приложении</button>
+    </div>
+
+    <div id="ideaDescBox" class="hidden p-3 rounded-xl border border-custom mb-3 text-[11px] text-hint leading-relaxed" style="background-color: var(--bg-color);">
+      Метод Мандала-чарта (9×9) помогает разложить одну главную цель на 8 направлений и 64 конкретных шага, а повторяющиеся действия превращать в привычки с расчётом силы.
+    </div>
+
+    <div id="aboutAppBox" class="hidden p-3 rounded-xl border border-custom mb-3 text-[11px] text-hint" style="background-color: var(--bg-color);">
+      Раздел в разработке.
+    </div>
+
+    <div class="flex items-center justify-between mb-1.5">
+      <div class="text-[11px] font-semibold text-hint">Ваши цели</div>
+      <button id="newMandalaBtn" type="button" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">+ Создать новую цель</button>
+    </div>
     <div id="mandalaList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
   </div>
 
@@ -425,7 +448,6 @@
       tg.expand();
     }
 
-    // Проверка поддержки CloudStorage (доступно с Bot API 6.9)
     function isCloudStorageSupported() {
       return !!(
         tg &&
@@ -435,6 +457,14 @@
     }
 
     const STORAGE_KEY = 'mandalart_tg_v2';
+    const LEGACY_KEYS = [
+      'mandalart_tg_v1',
+      'mandalart_state',
+      'mandalart_app_state',
+      'mandalart_data',
+      'mandala_state',
+      'goals_8_state',
+    ];
     const HABIT_TARGETS = { daily: 14, weekly: 4, monthly: 3 };
     const HABIT_TARGET_HINTS = {
       daily: 'Ежедневно: 14 раз подряд — карточка автоматически закроется (100% силы). Пропуск снова откроет её.',
@@ -442,7 +472,6 @@
       monthly: 'Ежемесячно: 3 месяца подряд в выбранное число — карточка закроется (100% силы). Пропуск снова откроет её.',
     };
 
-    // Сдвиг времени на -3 часа (новый день начинается в 03:00 ночи)
     function getShiftedNow() {
       const d = new Date();
       d.setHours(d.getHours() - 3);
@@ -506,7 +535,6 @@
           m.pillars[pIdx].steps[sIdx].text = text;
         });
       });
-      // Несколько примеров привычек
       m.pillars[0].steps[0].isHabit = true;
       m.pillars[0].steps[0].habitFreq = 'daily';
       m.pillars[3].steps[0].isHabit = true;
@@ -521,34 +549,255 @@
       mandalas: [createEmptyMandala('')],
       activeMandalaId: null,
       activePillarIdx: null,
+      fullGridView: false,
     };
+
+    let editContext = null;
+    let tempDifficultyEnabled = false;
+    let tempDifficulty = 3;
+    let tempHabitFreq = 'daily';
+    let tempHabitWeekDays = [1, 2, 3, 4, 5];
+
+    let saveStatus = {
+      mode: 'pending',
+      label: 'Проверка сохранения...',
+      detail: 'Локально и облако Telegram',
+    };
+
+    const difficultyToggleRow = document.getElementById('difficultyToggleRow');
+    const editDifficultyToggle = document.getElementById('editDifficultyToggle');
+    const difficultyPickerWrap = document.getElementById('difficultyPickerWrap');
+    const difficultyLabel = document.getElementById('difficultyLabel');
+    const editHabitToggle = document.getElementById('editHabitToggle');
+    const habitScheduleWrap = document.getElementById('habitScheduleWrap');
+    const habitTargetHint = document.getElementById('habitTargetHint');
+    const weeklyDaysWrap = document.getElementById('weeklyDaysWrap');
+    const monthlyDayWrap = document.getElementById('monthlyDayWrap');
+    const monthlyDayInput = document.getElementById('monthlyDayInput');
+    const editToggleDoneBtn = document.getElementById('editToggleDoneBtn');
+
+    function updateSaveStatusUI() {
+      const dot = document.getElementById('saveStatusDot');
+      const title = document.getElementById('saveStatusTitle');
+      const sub = document.getElementById('saveStatusSub');
+      if (!dot || !title || !sub) return;
+      dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+        saveStatus.mode === 'cloud' ? 'bg-green-500' :
+        saveStatus.mode === 'local' ? 'bg-blue-500' :
+        saveStatus.mode === 'unsaved' ? 'bg-red-500' : 'bg-amber-500'
+      );
+      title.textContent = saveStatus.label;
+      sub.textContent = saveStatus.detail;
+    }
+
+    function normalizeMandala(rawM, idx = 0) {
+      const today = getTodayKey();
+      const base = createEmptyMandala(rawM?.mainGoal || '');
+      const pillars = Array.from({ length: 8 }, (_, pIdx) => {
+        const rp = Array.isArray(rawM?.pillars) ? rawM.pillars[pIdx] : null;
+        const steps = Array.from({ length: 8 }, (_, sIdx) => {
+          const rs = Array.isArray(rp?.steps) ? rp.steps[sIdx] : null;
+          return {
+            text: typeof rs?.text === 'string' ? rs.text : (typeof rs?.title === 'string' ? rs.title : ''),
+            done: !!rs?.done,
+            difficulty: typeof rs?.difficulty === 'number' ? rs.difficulty : null,
+            createdAt: rs?.createdAt || today,
+            completedAt: rs?.completedAt || null,
+            isHabit: !!rs?.isHabit,
+            habitFreq: ['daily', 'weekly', 'monthly'].includes(rs?.habitFreq) ? rs.habitFreq : 'daily',
+            habitWeekDays: Array.isArray(rs?.habitWeekDays) && rs.habitWeekDays.length ? rs.habitWeekDays : [1, 2, 3, 4, 5],
+            habitMonthDay: Math.min(31, Math.max(1, parseInt(rs?.habitMonthDay || 1, 10))),
+            habitHistory: (rs?.habitHistory && typeof rs.habitHistory === 'object') ? rs.habitHistory : {},
+          };
+        });
+        return {
+          title: typeof rp?.title === 'string' ? rp.title : '',
+          difficulty: typeof rp?.difficulty === 'number' ? rp.difficulty : null,
+          createdAt: rp?.createdAt || today,
+          steps,
+        };
+      });
+      return {
+        id: rawM?.id || `m_restored_${idx}_${Date.now()}`,
+        mainGoal: typeof rawM?.mainGoal === 'string' ? rawM.mainGoal : (typeof rawM?.title === 'string' ? rawM.title : base.mainGoal),
+        difficulty: typeof rawM?.difficulty === 'number' ? rawM.difficulty : 3,
+        createdAt: rawM?.createdAt || today,
+        pillars,
+      };
+    }
+
+    function parseAnySavedPayload(raw) {
+      if (!raw) return null;
+      try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (parsed && Array.isArray(parsed.mandalas) && parsed.mandalas.length) {
+          return {
+            mandalas: parsed.mandalas.map(normalizeMandala),
+            activeMandalaId: parsed.activeMandalaId || null,
+          };
+        }
+        if (parsed && (Array.isArray(parsed.pillars) || typeof parsed.mainGoal === 'string')) {
+          const m = normalizeMandala(parsed);
+          return { mandalas: [m], activeMandalaId: m.id };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function scoreMandalaContent(m) {
+      if (!m) return 0;
+      let score = m.mainGoal && m.mainGoal.trim() ? 5 : 0;
+      (m.pillars || []).forEach(p => {
+        if (p.title && p.title.trim()) score += 2;
+        (p.steps || []).forEach(s => {
+          if (s.text && s.text.trim()) score += 1;
+          if (s.done) score += 2;
+          if (s.isHabit) score += 2;
+          score += Object.keys(s.habitHistory || {}).length;
+        });
+      });
+      return score;
+    }
+
+    function mergeRecoveredPayload(payload) {
+      if (!payload || !Array.isArray(payload.mandalas) || !payload.mandalas.length) return false;
+      const existingIds = new Set(state.mandalas.map(m => m.id));
+      let added = 0;
+      payload.mandalas.forEach(m => {
+        if (!existingIds.has(m.id)) {
+          const currentScore = state.mandalas.reduce((acc, item) => acc + scoreMandalaContent(item), 0);
+          const incomingScore = scoreMandalaContent(m);
+          if (currentScore === 0 && state.mandalas.length === 1) {
+            state.mandalas = payload.mandalas;
+            state.activeMandalaId = payload.activeMandalaId || payload.mandalas[0].id;
+            added = payload.mandalas.length;
+          } else if (incomingScore > 0) {
+            state.mandalas.push(m);
+            added++;
+          }
+        }
+      });
+      return added > 0;
+    }
+
+    function recoverFromCloudAndLegacy(manual = false) {
+      let recoveredAny = false;
+
+      LEGACY_KEYS.forEach(key => {
+        try {
+          const raw = localStorage.getItem(key);
+          const payload = parseAnySavedPayload(raw);
+          if (mergeRecoveredPayload(payload)) recoveredAny = true;
+        } catch (e) {}
+      });
+
+      if (!isCloudStorageSupported()) {
+        if (recoveredAny) {
+          saveState();
+          renderAll();
+          if (manual) showToast('Данные восстановлены из локального хранилища');
+        } else if (manual) {
+          showToast('Старых записей в облаке не найдено');
+        }
+        return;
+      }
+
+      const candidateKeys = [STORAGE_KEY, ...LEGACY_KEYS];
+      const checkKeys = (keysToCheck) => {
+        let pending = keysToCheck.length;
+        if (!pending) return;
+        keysToCheck.forEach(key => {
+          tg.CloudStorage.getItem(key, (err, value) => {
+            if (!err && value) {
+              const payload = parseAnySavedPayload(value);
+              if (mergeRecoveredPayload(payload)) recoveredAny = true;
+            }
+            pending--;
+            if (pending === 0) {
+              if (recoveredAny) {
+                saveState();
+                renderAll();
+                saveStatus = {
+                  mode: 'cloud',
+                  label: 'Восстановлено и сохранено',
+                  detail: 'Облако Telegram + локально',
+                };
+                updateSaveStatusUI();
+                if (manual) showToast('Прогресс восстановлен из облака Telegram');
+              } else if (manual) {
+                showToast('Дополнительных данных в облаке не найдено');
+              }
+            }
+          });
+        });
+      };
+
+      if (typeof tg.CloudStorage.getKeys === 'function') {
+        tg.CloudStorage.getKeys((err, keys) => {
+          const mergedKeys = Array.from(new Set([
+            ...candidateKeys,
+            ...(!err && Array.isArray(keys) ? keys.filter(k => /mandal|goal|habit|state/i.test(k)) : []),
+          ]));
+          checkKeys(mergedKeys);
+        });
+      } else {
+        checkKeys(candidateKeys);
+      }
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.mandalas) && parsed.mandalas.length) {
-            state = parsed;
+          const parsed = parseAnySavedPayload(raw);
+          if (parsed && parsed.mandalas.length) {
+            state.mandalas = parsed.mandalas;
+            state.activeMandalaId = parsed.activeMandalaId || parsed.mandalas[0].id;
+            saveStatus = {
+              mode: 'local',
+              label: 'Сохранено локально',
+              detail: 'Ожидание синхронизации с Telegram',
+            };
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        saveStatus = {
+          mode: 'unsaved',
+          label: 'Не сохранено',
+          detail: 'Ошибка доступа к хранилищу',
+        };
+      }
       if (!state.activeMandalaId && state.mandalas[0]) {
         state.activeMandalaId = state.mandalas[0].id;
       }
+      updateSaveStatusUI();
+
       if (isCloudStorageSupported()) {
         tg.CloudStorage.getItem(STORAGE_KEY, (err, value) => {
           if (!err && value) {
-            try {
-              const parsed = JSON.parse(value);
-              if (parsed && Array.isArray(parsed.mandalas) && parsed.mandalas.length) {
-                state = parsed;
-                localStorage.setItem(STORAGE_KEY, value);
+            const parsed = parseAnySavedPayload(value);
+            if (parsed && parsed.mandalas.length) {
+              const cloudScore = parsed.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
+              const localScore = state.mandalas.reduce((acc, m) => acc + scoreMandalaContent(m), 0);
+              if (cloudScore >= localScore) {
+                state.mandalas = parsed.mandalas;
+                state.activeMandalaId = parsed.activeMandalaId || parsed.mandalas[0].id;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
                 renderAll();
               }
-            } catch (e) {}
+              saveStatus = {
+                mode: 'cloud',
+                label: 'Сохранено в Telegram',
+                detail: 'Облачное хранилище синхронизировано',
+              };
+              updateSaveStatusUI();
+              return;
+            }
           }
+          recoverFromCloudAndLegacy(false);
         });
+      } else {
+        recoverFromCloudAndLegacy(false);
       }
     }
 
@@ -557,9 +806,35 @@
         const serialized = JSON.stringify(state);
         localStorage.setItem(STORAGE_KEY, serialized);
         if (isCloudStorageSupported() && serialized.length < 4000) {
-          tg.CloudStorage.setItem(STORAGE_KEY, serialized);
+          tg.CloudStorage.setItem(STORAGE_KEY, serialized, (err) => {
+            saveStatus = !err
+              ? { mode: 'cloud', label: 'Сохранено в Telegram', detail: 'Облачное хранилище актуально' }
+              : { mode: 'local', label: 'Сохранено локально', detail: 'Облако Telegram временно недоступно' };
+            updateSaveStatusUI();
+          });
+        } else {
+          saveStatus = {
+            mode: 'local',
+            label: 'Сохранено локально',
+            detail: serialized.length >= 4000 ? 'Объём превышает лимит облака' : 'Браузер / устройство',
+          };
+          updateSaveStatusUI();
         }
-      } catch (e) {}
+      } catch (e) {
+        saveStatus = {
+          mode: 'unsaved',
+          label: 'Не сохранено',
+          detail: 'Проверьте свободное место в памяти',
+        };
+        updateSaveStatusUI();
+      }
+    }
+
+    function isLastTwoDaysOfMonth(dateObj) {
+      const year = dateObj.getFullYear();
+      const month = dateObj.getMonth();
+      const lastDay = new Date(year, month + 1, 0).getDate();
+      return dateObj.getDate() >= lastDay - 1;
     }
 
     function getActiveMandala() {
@@ -682,7 +957,6 @@
       tick();
     }
 
-    // ==================== РЕНДЕР ====================
     function renderAll() {
       const m = getActiveMandala();
       if (!m) return;
@@ -698,16 +972,21 @@
       const circ = 125.66;
       ring.style.strokeDashoffset = String(circ - (circ * pct) / 100);
 
+      const reportMsg = doneCount === 64
+        ? 'Поздравляем! Все 64 шага закрыты!'
+        : `Закрыто ${doneCount}, осталось ${64 - doneCount}. Двигайся маленькими шагами.`;
+      const showMonthlyOnHome = isLastTwoDaysOfMonth(getShiftedNow());
+      document.getElementById('monthlyReportCard').classList.toggle('hidden', !showMonthlyOnHome);
       document.getElementById('monthlyBadge').textContent = `${pct}%`;
-      document.getElementById('monthlyReportText').textContent =
-        doneCount === 64
-          ? 'Поздравляем! Все 64 шага закрыты!'
-          : `Закрыто ${doneCount}, осталось ${64 - doneCount}. Двигайся маленькими шагами.`;
+      document.getElementById('monthlyReportText').textContent = reportMsg;
+      document.getElementById('settingsMonthlyBadge').textContent = `${pct}%`;
+      document.getElementById('settingsMonthlyText').textContent = reportMsg;
 
       renderTodayHabits(m);
       renderNextSteps(m);
       renderMicroCalendar(m);
       renderTableView(m);
+      updateSaveStatusUI();
     }
 
     function renderTodayHabits(m) {
@@ -743,9 +1022,7 @@
         const tipBox = document.getElementById('emptyHabitsTip');
         const jumpBtn = document.getElementById('jumpToTableFromTipBtn');
         if (hintBtn && tipBox) {
-          hintBtn.addEventListener('click', () => {
-            tipBox.classList.toggle('hidden');
-          });
+          hintBtn.addEventListener('click', () => tipBox.classList.toggle('hidden'));
         }
         if (jumpBtn) {
           jumpBtn.addEventListener('click', () => {
@@ -858,81 +1135,64 @@
       const overviewHeader = document.getElementById('overviewHeader');
       const pillarNav = document.getElementById('pillarNavControls');
       const overviewGrid = document.getElementById('overviewGrid');
-      const stepsList = document.getElementById('pillarStepsList');
+      const stepsGrid = document.getElementById('pillarStepsGrid');
+      const fullGrid = document.getElementById('fullGrid9x9');
+      const toggleFullBtn = document.getElementById('toggleFullGridBtn');
 
-      if (state.activePillarIdx === null) {
-        overviewHeader.classList.remove('hidden');
-        pillarNav.classList.add('hidden');
-        overviewGrid.classList.remove('hidden');
-        stepsList.classList.add('hidden');
-
-        const order = [0, 1, 2, 3, 'CENTER', 4, 5, 6, 7];
-        overviewGrid.innerHTML = '';
-        order.forEach(slot => {
-          if (slot === 'CENTER') {
-            const c = document.createElement('button');
-            c.type = 'button';
-            c.className = 'aspect-square rounded-xl p-2 flex flex-col items-center justify-center text-center btn-primary shadow-sm';
-            c.innerHTML = `<span class="text-[10px] font-bold leading-tight line-clamp-3">${m.mainGoal || 'Главная цель'}</span>`;
-            c.addEventListener('click', () => openEditSheet('goal'));
-            overviewGrid.appendChild(c);
-            return;
-          }
-          const p = m.pillars[slot];
-          const done = p.steps.filter(isStepCompletedForProgress).length;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'aspect-square rounded-xl p-2 border border-custom flex flex-col justify-between text-left transition active:scale-95';
-          btn.style.backgroundColor = done === 8
-            ? 'rgba(52,199,89,0.16)'
-            : done > 0
-              ? 'rgba(0,122,255,0.08)'
-              : 'var(--bg-color)';
-          btn.innerHTML = `
-            <span class="text-[11px] font-semibold leading-tight line-clamp-3">${p.title || 'Пусто'}</span>
-            <span class="text-[10px] font-bold ${done === 8 ? 'text-green-600 dark:text-green-400' : done > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-hint'}">${done}/8</span>
-          `;
-          btn.addEventListener('click', () => {
-            state.activePillarIdx = slot;
-            renderTableView(m);
-          });
-          overviewGrid.appendChild(btn);
-        });
-      } else {
+      if (state.activePillarIdx !== null) {
         const pIdx = state.activePillarIdx;
         const p = m.pillars[pIdx];
         overviewHeader.classList.add('hidden');
         pillarNav.classList.remove('hidden');
         overviewGrid.classList.add('hidden');
-        stepsList.classList.remove('hidden');
+        fullGrid.classList.add('hidden');
+        stepsGrid.classList.remove('hidden');
 
         document.getElementById('activePillarTitle').textContent = p.title || 'Направление';
-        stepsList.innerHTML = '';
+        stepsGrid.innerHTML = '';
 
-        p.steps.forEach((s, sIdx) => {
+        const order = [0, 1, 2, 3, 'CENTER', 4, 5, 6, 7];
+        order.forEach(slot => {
+          if (slot === 'CENTER') {
+            const centerBtn = document.createElement('button');
+            centerBtn.type = 'button';
+            centerBtn.className = 'aspect-square rounded-xl p-2 flex flex-col items-center justify-center text-center btn-primary shadow-sm';
+            centerBtn.innerHTML = `<span class="text-[10px] font-bold leading-tight line-clamp-3">${p.title || 'Направление'}</span>`;
+            centerBtn.addEventListener('click', () => openEditSheet('pillar', pIdx));
+            stepsGrid.appendChild(centerBtn);
+            return;
+          }
+
+          const s = p.steps[slot];
           const completed = isStepCompletedForProgress(s);
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border border-custom';
-          row.style.backgroundColor = 'var(--bg-color)';
-          const sub = s.isHabit
-            ? `Привычка · ${getHabitStrength(s)}%`
-            : (s.difficulty ? `Трудность ${s.difficulty}/5` : '');
-          row.innerHTML = `
-            <button type="button" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-              <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-400'}">
-                ${completed ? '✓' : ''}
-              </span>
-              <span class="min-w-0">
-                <span class="block text-xs font-semibold truncate ${completed ? 'line-through text-hint' : ''}">${s.text || 'Нажми, чтобы заполнить'}</span>
-                ${sub ? `<span class="block text-[10px] text-hint">${sub}</span>` : ''}
-              </span>
+          const cell = document.createElement('div');
+          cell.className = 'aspect-square rounded-xl p-2 border border-custom flex flex-col justify-between transition';
+          cell.style.backgroundColor = completed
+            ? 'rgba(52,199,89,0.16)'
+            : s.isHabit
+              ? 'rgba(0,122,255,0.08)'
+              : 'var(--bg-color)';
+          const badge = s.isHabit
+            ? `${getHabitStrength(s)}%`
+            : (s.difficulty ? `${s.difficulty}/5` : '');
+          cell.innerHTML = `
+            <button type="button" class="text-left min-w-0 flex-1">
+              <span class="block text-[11px] font-semibold leading-tight line-clamp-3 ${completed ? 'line-through text-hint' : ''}">${s.text || 'Пусто'}</span>
             </button>
-            <button type="button" class="text-[11px] font-semibold text-hint px-2 py-1">Изм.</button>
+            <div class="flex items-center justify-between gap-1 pt-1">
+              <span class="text-[9px] font-semibold text-hint truncate">${badge}</span>
+              <button type="button" class="text-[10px] font-bold ${completed ? 'text-green-600 dark:text-green-400' : 'text-blue-600 dark:text-blue-400'}">${completed ? '✓' : '○'}</button>
+            </div>
           `;
-          const [checkBtn, editBtn] = row.querySelectorAll('button');
+          const [textBtn, checkBtn] = cell.querySelectorAll('button');
+          textBtn.addEventListener('click', () => openEditSheet('step', pIdx, slot));
           checkBtn.addEventListener('click', () => {
             if (s.isHabit) {
-              openEditSheet('step', pIdx, sIdx);
+              const todayKey = getTodayKey();
+              if (!s.habitHistory) s.habitHistory = {};
+              s.habitHistory[todayKey] = !s.habitHistory[todayKey];
+              saveState();
+              renderAll();
               return;
             }
             s.done = !s.done;
@@ -944,35 +1204,126 @@
             saveState();
             renderAll();
           });
-          editBtn.addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
-          stepsList.appendChild(row);
+          stepsGrid.appendChild(cell);
         });
+        return;
       }
+
+      overviewHeader.classList.remove('hidden');
+      pillarNav.classList.add('hidden');
+      toggleFullBtn.textContent = state.fullGridView ? 'Свернуть 3×3' : 'Развернуть 9×9';
+
+      if (state.fullGridView) {
+        overviewGrid.classList.add('hidden');
+        stepsGrid.classList.add('hidden');
+        fullGrid.classList.remove('hidden');
+
+        const blockMap = [
+          [0, 1, 2],
+          [3, 'GOAL', 4],
+          [5, 6, 7],
+        ];
+        const stepOrder = [0, 1, 2, 3, 'P_CENTER', 4, 5, 6, 7];
+        const table = document.createElement('div');
+        table.className = 'grid grid-cols-3 gap-1.5 min-w-[540px]';
+
+        blockMap.forEach((rowBlocks) => {
+          rowBlocks.forEach((bSlot) => {
+            const subGrid = document.createElement('div');
+            subGrid.className = 'grid grid-cols-3 gap-1 p-1 rounded-xl border border-custom';
+            subGrid.style.backgroundColor = 'var(--bg-color)';
+
+            if (bSlot === 'GOAL') {
+              stepOrder.forEach(sSlot => {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                if (sSlot === 'P_CENTER') {
+                  cell.className = 'aspect-square rounded-md p-1 btn-primary text-[9px] font-bold flex items-center justify-center text-center leading-none';
+                  cell.textContent = (m.mainGoal || 'Цель').slice(0, 14);
+                  cell.addEventListener('click', () => openEditSheet('goal'));
+                } else {
+                  const pIdx = sSlot;
+                  const p = m.pillars[pIdx];
+                  cell.className = 'aspect-square rounded-md p-1 bg-blue-500/15 text-[8px] font-semibold flex items-center justify-center text-center leading-none';
+                  cell.textContent = (p.title || `Напр. ${pIdx + 1}`).slice(0, 10);
+                  cell.addEventListener('click', () => {
+                    state.activePillarIdx = pIdx;
+                    renderAll();
+                  });
+                }
+                subGrid.appendChild(cell);
+              });
+            } else {
+              const p = m.pillars[bSlot];
+              stepOrder.forEach(sSlot => {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                if (sSlot === 'P_CENTER') {
+                  cell.className = 'aspect-square rounded-md p-1 bg-indigo-500/20 text-[8px] font-bold flex items-center justify-center text-center leading-none';
+                  cell.textContent = (p.title || 'Напр.').slice(0, 10);
+                  cell.addEventListener('click', () => openEditSheet('pillar', bSlot));
+                } else {
+                  const s = p.steps[sSlot];
+                  const done = isStepCompletedForProgress(s);
+                  cell.className = `aspect-square rounded-md p-0.5 text-[8px] font-medium flex items-center justify-center text-center leading-none border ${done ? 'bg-green-500/25 border-green-500/40' : 'border-custom'}`;
+                  cell.style.backgroundColor = done ? 'rgba(52,199,89,0.22)' : 'var(--secondary-bg-color)';
+                  cell.textContent = (s.text || '').slice(0, 8);
+                  cell.addEventListener('click', () => openEditSheet('step', bSlot, sSlot));
+                }
+                subGrid.appendChild(cell);
+              });
+            }
+            table.appendChild(subGrid);
+          });
+        });
+        fullGrid.innerHTML = '';
+        fullGrid.appendChild(table);
+        return;
+      }
+
+      fullGrid.classList.add('hidden');
+      stepsGrid.classList.add('hidden');
+      overviewGrid.classList.remove('hidden');
+
+      const order = [0, 1, 2, 3, 'CENTER', 4, 5, 6, 7];
+      overviewGrid.innerHTML = '';
+      order.forEach(slot => {
+        if (slot === 'CENTER') {
+          const c = document.createElement('button');
+          c.type = 'button';
+          c.className = 'aspect-square rounded-xl p-2 flex flex-col items-center justify-center text-center btn-primary shadow-sm';
+          c.innerHTML = `<span class="text-[10px] font-bold leading-tight line-clamp-3">${m.mainGoal || 'Главная цель'}</span>`;
+          c.addEventListener('click', () => openEditSheet('goal'));
+          overviewGrid.appendChild(c);
+          return;
+        }
+        const p = m.pillars[slot];
+        const done = p.steps.filter(isStepCompletedForProgress).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'aspect-square rounded-xl p-2 border border-custom flex flex-col justify-between text-left transition active:scale-95';
+        btn.style.backgroundColor = done === 8
+          ? 'rgba(52,199,89,0.16)'
+          : done > 0
+            ? 'rgba(0,122,255,0.08)'
+            : 'var(--bg-color)';
+        btn.innerHTML = `
+          <span class="text-[11px] font-semibold leading-tight line-clamp-3">${p.title || 'Пусто'}</span>
+          <span class="text-[10px] font-bold ${done === 8 ? 'text-green-600 dark:text-green-400' : done > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-hint'}">${done}/8</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.activePillarIdx = slot;
+          renderTableView(m);
+        });
+        overviewGrid.appendChild(btn);
+      });
     }
-
-    // ==================== ШТОРКА РЕДАКТИРОВАНИЯ ====================
-    let editContext = null;
-    let tempDifficulty = 3;
-    let tempDifficultyEnabled = false;
-    let tempHabitFreq = 'daily';
-    let tempHabitWeekDays = [1, 2, 3, 4, 5];
-
-    const editDifficultyToggle = document.getElementById('editDifficultyToggle');
-    const difficultyToggleRow = document.getElementById('difficultyToggleRow');
-    const difficultyPickerWrap = document.getElementById('difficultyPickerWrap');
-    const difficultyLabel = document.getElementById('difficultyLabel');
-    const editHabitToggle = document.getElementById('editHabitToggle');
-    const habitScheduleWrap = document.getElementById('habitScheduleWrap');
-    const habitTargetHint = document.getElementById('habitTargetHint');
-    const weeklyDaysWrap = document.getElementById('weeklyDaysWrap');
-    const monthlyDayWrap = document.getElementById('monthlyDayWrap');
-    const monthlyDayInput = document.getElementById('monthlyDayInput');
-    const editToggleDoneBtn = document.getElementById('editToggleDoneBtn');
 
     function updateDifficultyUI() {
       difficultyLabel.textContent = `${tempDifficulty} / 5`;
       document.querySelectorAll('.diff-btn').forEach(btn => {
-        const active = parseInt(btn.dataset.diff, 10) === tempDifficulty;
+        const val = parseInt(btn.dataset.diff, 10);
+        const active = val === tempDifficulty;
         btn.style.backgroundColor = active ? 'var(--button-color)' : 'transparent';
         btn.style.color = active ? 'var(--button-text-color)' : 'var(--text-color)';
       });
@@ -1012,6 +1363,7 @@
         tempDifficultyEnabled = true;
         tempDifficulty = m.difficulty || 3;
         stepOptionsWrap.classList.add('hidden');
+        editToggleDoneBtn.classList.add('hidden');
         historyEl.textContent = m.createdAt ? `Создана: ${m.createdAt}` : '';
         shareBtn.classList.add('hidden');
       } else if (type === 'pillar') {
@@ -1024,6 +1376,7 @@
         tempDifficulty = p.difficulty || 3;
         difficultyPickerWrap.classList.toggle('hidden', !tempDifficultyEnabled);
         stepOptionsWrap.classList.add('hidden');
+        editToggleDoneBtn.classList.add('hidden');
         historyEl.textContent = p.createdAt ? `Создано: ${p.createdAt}` : '';
         shareBtn.classList.remove('hidden');
       } else if (type === 'step') {
@@ -1060,7 +1413,6 @@
       document.getElementById('editSheet').classList.remove('open');
     }
 
-    // ==================== СОБЫТИЯ ====================
     document.getElementById('openGoalEditBtn').addEventListener('click', () => openEditSheet('goal'));
     document.getElementById('closeEditSheetBtn').addEventListener('click', closeEditSheet);
     document.getElementById('editBackdrop').addEventListener('click', closeEditSheet);
@@ -1147,7 +1499,6 @@
       showToast('Сохранено');
     });
 
-    // Навигация между двумя экранами
     document.getElementById('scrollToTableBtn').addEventListener('click', () => {
       document.getElementById('tableScreen').scrollIntoView({ behavior: 'smooth' });
     });
@@ -1155,7 +1506,10 @@
       document.getElementById('snapContainer').scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    // Навигация между направлениями
+    document.getElementById('toggleFullGridBtn').addEventListener('click', () => {
+      state.fullGridView = !state.fullGridView;
+      renderTableView(getActiveMandala());
+    });
     document.getElementById('backToOverviewBtn').addEventListener('click', () => {
       state.activePillarIdx = null;
       renderTableView(getActiveMandala());
@@ -1172,7 +1526,6 @@
       if (state.activePillarIdx !== null) openEditSheet('pillar', state.activePillarIdx);
     });
 
-    // Меню
     function openMenu() {
       const list = document.getElementById('mandalaList');
       list.innerHTML = '';
@@ -1190,6 +1543,7 @@
         });
         list.appendChild(btn);
       });
+      updateSaveStatusUI();
       document.getElementById('menuBackdrop').classList.add('open');
       document.getElementById('menuSheet').classList.add('open');
     }
@@ -1201,6 +1555,19 @@
     document.getElementById('closeMenuSheetBtn').addEventListener('click', closeMenu);
     document.getElementById('menuBackdrop').addEventListener('click', closeMenu);
 
+    document.getElementById('syncNowBtn').addEventListener('click', () => {
+      saveState();
+      showToast('Синхронизация запущена');
+    });
+    document.getElementById('recoverCloudBtn').addEventListener('click', () => {
+      recoverFromCloudAndLegacy(true);
+    });
+    document.getElementById('ideaDescBtn').addEventListener('click', () => {
+      document.getElementById('ideaDescBox').classList.toggle('hidden');
+    });
+    document.getElementById('aboutAppBtn').addEventListener('click', () => {
+      document.getElementById('aboutAppBox').classList.toggle('hidden');
+    });
     document.getElementById('addHomeScreenBtn').addEventListener('click', () => {
       if (tg && typeof tg.addToHomeScreen === 'function') {
         tg.addToHomeScreen();
@@ -1240,7 +1607,6 @@
       showToast('Файл экспортирован');
     });
 
-    // Постер достижения
     document.getElementById('shareAchievementBtn').addEventListener('click', () => {
       const m = getActiveMandala();
       if (!m || !editContext) return;
