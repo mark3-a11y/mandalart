@@ -45,7 +45,10 @@
       padding: 0;
       height: 100%;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-color);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(0, 122, 255, 0.14), transparent 42%),
+        radial-gradient(circle at 92% 8%, rgba(88, 86, 214, 0.12), transparent 38%),
+        var(--bg-color);
       color: var(--text-color);
       overflow: hidden;
     }
@@ -59,7 +62,31 @@
     }
 
     .btn-primary {
-      background-color: var(--button-color);
+      background: linear-gradient(135deg, #007aff 0%, #5856d6 100%);
+      color: var(--button-text-color);
+      box-shadow: 0 4px 14px rgba(0, 122, 255, 0.28);
+    }
+    .btn-secondary {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+    }
+
+    .accent-report {
+      background: linear-gradient(135deg, rgba(0, 122, 255, 0.10) 0%, rgba(88, 86, 214, 0.08) 100%);
+      border: 1px solid rgba(0, 122, 255, 0.18);
+    }
+
+    .text-hint { color: var(--hint-color); }
+    .border-custom { border-color: var(--border-color); }
+    .card {
+      background-color: var(--secondary-bg-color);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--card-shadow);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #007aff 0%, #5856d6 100%);
       color: var(--button-text-color);
     }
     .btn-secondary {
@@ -68,22 +95,16 @@
       border: 1px solid var(--border-color);
     }
 
-    /* Двухэкранный snap-scroll */
-    .snap-container {
-      height: 100vh;
-      height: 100dvh;
-      overflow-y: auto;
-      scroll-snap-type: y mandatory;
-      -webkit-overflow-scrolling: touch;
-      scroll-behavior: smooth;
-    }
-    .snap-screen {
+    /* Единая плавная лента без скрытия таблицы */
+    .app-container {
       min-height: 100vh;
       min-height: 100dvh;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
+      max-width: 576px;
+      margin: 0 auto;
+      padding: 12px 16px 32px;
       display: flex;
       flex-direction: column;
+      gap: 12px;
     }
 
     /* Сегментированный переключатель в стиле iOS */
@@ -94,86 +115,6 @@
       border-radius: 12px;
     }
     .ios-segmented-active {
-      background-color: var(--secondary-bg-color);
-      color: var(--text-color);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-    }
-
-    /* Шторки (Bottom Sheets) */
-    .sheet-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.42);
-      backdrop-filter: blur(2px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-      z-index: 40;
-    }
-    .sheet-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .sheet-panel {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: var(--secondary-bg-color);
-      border-top-left-radius: 20px;
-      border-top-right-radius: 20px;
-      padding-bottom: max(18px, env(safe-area-inset-bottom));
-      transform: translateY(105%);
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 50;
-      max-height: 88vh;
-      overflow-y: auto;
-      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
-    }
-    .sheet-panel.open {
-      transform: translateY(0);
-    }
-
-    /* Тост-уведомление */
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(17, 24, 39, 0.92);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s ease;
-      z-index: 100;
-      white-space: nowrap;
-      max-width: 92vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Скрытый скроллбар */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
-</head>
-<body>
-
-  <!-- Контейнер с двухэкранным скроллом -->
-  <div id="snapContainer" class="snap-container">
-
-    <!-- ==================== ЭКРАН 1: ФОКУС И ПРИВЫЧКИ ==================== -->
-    <section class="snap-screen max-w-xl mx-auto w-full px-4 pt-3 pb-6 justify-between">
-      <div class="space-y-3">
-
         <!-- Компактная шапка с кольцом прогресса -->
         <header class="card rounded-2xl p-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 cursor-pointer flex-1" id="openGoalEditBtn">
@@ -181,12 +122,18 @@
             <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
               <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
                 <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="5"></circle>
-                <circle id="progressRing" cx="24" cy="24" r="20" fill="none" stroke="#007aff" stroke-width="5" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66" class="transition-all duration-500"></circle>
+                <circle id="progressRing" cx="24" cy="24" r="20" fill="none" stroke="url(#ringGrad)" stroke-width="5" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66" class="transition-all duration-500"></circle>
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#007aff"></stop>
+                    <stop offset="100%" stop-color="#34c759"></stop>
+                  </linearGradient>
+                </defs>
               </svg>
-              <span id="progressPercentText" class="absolute text-[11px] font-bold">0%</span>
+              <span id="progressPercentText" class="absolute text-[11px] font-bold text-blue-600 dark:text-blue-400">0%</span>
             </div>
             <div class="min-w-0">
-              <div class="text-[10px] font-semibold uppercase tracking-wide text-hint">Главная цель</div>
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Главная цель</div>
               <div id="mainGoalTitle" class="text-sm font-bold truncate">Нажми, чтобы задать цель</div>
               <div class="text-[11px] text-hint"><span id="doneCountText">0</span> / 64 шагов закрыто</div>
             </div>
@@ -200,36 +147,42 @@
         </header>
 
         <!-- Ежемесячный мини-отчёт -->
-        <div id="monthlyReportCard" class="card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div id="monthlyReportCard" class="accent-report rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div>
-            <div class="text-[11px] font-semibold">Мини-отчёт месяца</div>
+            <div class="text-[11px] font-semibold text-blue-700 dark:text-blue-300">Мини-отчёт месяца</div>
             <div id="monthlyReportText" class="text-[11px] text-hint">Осталось 64 шага — начни с одного простого.</div>
           </div>
-          <span id="monthlyBadge" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-blue-500/10 text-blue-500 shrink-0">0%</span>
+          <span id="monthlyBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-500 text-white shrink-0 shadow-sm">0%</span>
         </div>
 
         <!-- Привычки на сегодня -->
         <div class="card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-bold">Привычки на сегодня</h2>
-              <p class="text-[10px] text-hint">Новый день начинается в 03:00 ночи</p>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-green-500"></span>
+              <div>
+                <h2 class="text-sm font-bold">Привычки на сегодня</h2>
+                <p class="text-[10px] text-hint">Новый день начинается в 03:00 ночи</p>
+              </div>
             </div>
-            <span id="todayHabitsCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 dark:text-green-400">0/0</span>
+            <span id="todayHabitsCount" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400">0/0</span>
           </div>
           <div id="todayHabitsList" class="space-y-2 max-h-[34vh] overflow-y-auto no-scrollbar"></div>
         </div>
 
         <!-- Что делать дальше -->
         <div class="card rounded-2xl p-3.5 space-y-2">
-          <h2 class="text-sm font-bold">Что делать дальше</h2>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+            <h2 class="text-sm font-bold">Что делать дальше</h2>
+          </div>
           <div id="nextStepsList" class="space-y-1.5"></div>
         </div>
 
       </div>
 
       <!-- Подсказка прокрутки ко второму экрану -->
-      <button id="scrollToTableBtn" type="button" class="mt-4 w-full py-2.5 rounded-2xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5">
+      <button id="scrollToTableBtn" type="button" class="mt-4 w-full py-2.5 rounded-2xl btn-primary text-xs font-semibold flex items-center justify-center gap-1.5">
         <span>Открыть календарь и таблицу 9×9</span>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
@@ -242,7 +195,7 @@
 
       <!-- Кнопка возврата наверх + заголовок -->
       <div class="flex items-center justify-between">
-        <button id="scrollToTopBtn" type="button" class="px-3 py-1.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1">
+        <button id="scrollToTopBtn" type="button" class="px-3 py-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold flex items-center gap-1">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"></path>
           </svg>
@@ -250,6 +203,55 @@
         </button>
         <span class="text-xs font-semibold text-hint">Обзор и расписание</span>
       </div>
+        <div class="min-w-0">
+          <div class="text-[10px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Главная цель</div>
+          <div id="mainGoalTitle" class="text-sm font-bold truncate">Нажми, чтобы задать цель</div>
+          <div class="text-[11px] text-hint"><span id="doneCountText">0</span> / 64 шагов закрыто</div>
+        </div>
+      </div>
+
+      <button id="openMenuBtn" type="button" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-blue-500/10 text-blue-600 dark:text-blue-400" aria-label="Меню">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Ежемесячный мини-отчёт -->
+    <div id="monthlyReportCard" class="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 border" style="background: linear-gradient(135deg, rgba(0, 122, 255, 0.10) 0%, rgba(88, 86, 214, 0.10) 100%); border-color: rgba(88, 86, 214, 0.22);">
+      <div>
+        <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Мини-отчёт месяца</div>
+        <div id="monthlyReportText" class="text-[11px] text-hint">Осталось 64 шага — начни с одного простого.</div>
+      </div>
+      <span id="monthlyBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-500 text-white shrink-0 shadow-sm">0%</span>
+    </div>
+
+    <!-- Привычки на сегодня -->
+    <div class="card rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+            <span>Привычки на сегодня</span>
+          </h2>
+          <p class="text-[10px] text-hint">Новый день начинается в 03:00 ночи</p>
+        </div>
+        <span id="todayHabitsCount" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400">0/0</span>
+      </div>
+      <div id="todayHabitsList" class="space-y-2 max-h-[28vh] overflow-y-auto no-scrollbar"></div>
+    </div>
+
+    <!-- Что делать дальше -->
+    <div class="card rounded-2xl p-3.5 space-y-2">
+      <h2 class="text-sm font-bold flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+        <span>Что делать дальше</span>
+      </h2>
+      <div id="nextStepsList" class="space-y-1.5"></div>
+    </div>
+
+    <!-- ==================== ТАБЛИЦА И КАЛЕНДАРЬ (СРАЗУ ВИДНЫ ВНИЗУ) ==================== -->
+    <section id="tableScreen" class="space-y-3 pt-1">
 
       <!-- Общий микро-календарь на 7 дней для всех повторяющихся заданий -->
       <div class="card rounded-2xl p-3 space-y-2">
@@ -264,7 +266,7 @@
       <div id="tableViewCard" class="card rounded-2xl p-3 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div id="pillarNavControls" class="hidden flex items-center gap-1.5 w-full justify-between">
-            <button id="backToOverviewBtn" type="button" class="px-2.5 py-1.5 rounded-lg btn-secondary text-xs font-semibold">← 3×3</button>
+            <button id="backToOverviewBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold">← 3×3</button>
             <div class="flex items-center gap-1.5 min-w-0">
               <button id="prevPillarBtn" type="button" class="w-7 h-7 rounded-lg btn-secondary text-xs font-bold">‹</button>
               <span id="activePillarTitle" class="text-xs font-bold truncate max-w-[160px]">Направление</span>
@@ -274,7 +276,7 @@
           </div>
           <div id="overviewHeader" class="flex items-center justify-between w-full">
             <span class="text-xs font-bold">8 направлений цели</span>
-            <span class="text-[10px] text-hint">Нажми на блок</span>
+            <span class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">Нажми на блок</span>
           </div>
         </div>
 
@@ -286,7 +288,7 @@
       </div>
 
     </section>
-  </div>
+  </main>
 
   <!-- ==================== ШТОРКА РЕДАКТИРОВАНИЯ ==================== -->
   <div id="editBackdrop" class="sheet-backdrop"></div>
@@ -841,10 +843,14 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'aspect-square rounded-xl p-2 border border-custom flex flex-col justify-between text-left transition active:scale-95';
-          btn.style.backgroundColor = done === 8 ? 'rgba(52,199,89,0.14)' : 'var(--bg-color)';
+          btn.style.backgroundColor = done === 8
+            ? 'rgba(52,199,89,0.16)'
+            : done > 0
+              ? 'rgba(0,122,255,0.08)'
+              : 'var(--bg-color)';
           btn.innerHTML = `
             <span class="text-[11px] font-semibold leading-tight line-clamp-3">${p.title || 'Пусто'}</span>
-            <span class="text-[10px] font-bold ${done === 8 ? 'text-green-600 dark:text-green-400' : 'text-hint'}">${done}/8</span>
+            <span class="text-[10px] font-bold ${done === 8 ? 'text-green-600 dark:text-green-400' : done > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-hint'}">${done}/8</span>
           `;
           btn.addEventListener('click', () => {
             state.activePillarIdx = slot;
@@ -1107,7 +1113,7 @@
     });
     document.getElementById('scrollToTopBtn').addEventListener('click', () => {
       document.getElementById('snapContainer').scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    // Навигация между направлениями
     document.getElementById('backToOverviewBtn').addEventListener('click', () => {
       state.activePillarIdx = null;
       renderTableView(getActiveMandala());
