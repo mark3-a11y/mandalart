@@ -21,7 +21,7 @@
       --button-text-color: #ffffff;
       --accent-green: #34c759;
       --accent-orange: #ff9500;
-      --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --card-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
     }
 
     @media (prefers-color-scheme: dark) {
@@ -31,7 +31,7 @@
         --text-color: #f9fafb;
         --hint-color: #9ca3af;
         --border-color: rgba(255, 255, 255, 0.12);
-        --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+        --card-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
       }
     }
 
@@ -46,8 +46,8 @@
       height: 100%;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background:
-        radial-gradient(circle at 12% 0%, rgba(0, 122, 255, 0.14), transparent 42%),
-        radial-gradient(circle at 92% 8%, rgba(88, 86, 214, 0.12), transparent 38%),
+        radial-gradient(circle at 12% 0%, rgba(0, 122, 255, 0.16), transparent 42%),
+        radial-gradient(circle at 92% 8%, rgba(88, 86, 214, 0.14), transparent 38%),
         var(--bg-color);
       color: var(--text-color);
       overflow: hidden;
@@ -73,39 +73,28 @@
     }
 
     .accent-report {
-      background: linear-gradient(135deg, rgba(0, 122, 255, 0.10) 0%, rgba(88, 86, 214, 0.08) 100%);
-      border: 1px solid rgba(0, 122, 255, 0.18);
+      background: linear-gradient(135deg, rgba(0, 122, 255, 0.12) 0%, rgba(88, 86, 214, 0.10) 100%);
+      border: 1px solid rgba(88, 86, 214, 0.22);
     }
 
-    .text-hint { color: var(--hint-color); }
-    .border-custom { border-color: var(--border-color); }
-    .card {
-      background-color: var(--secondary-bg-color);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--card-shadow);
+    /* Двухэкранный скролл (snap-scroll) */
+    .snap-container {
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
     }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #007aff 0%, #5856d6 100%);
-      color: var(--button-text-color);
-    }
-    .btn-secondary {
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      border: 1px solid var(--border-color);
-    }
-
-    /* Единая плавная лента без скрытия таблицы */
-    .app-container {
+    .snap-screen {
       min-height: 100vh;
       min-height: 100dvh;
-      max-width: 576px;
-      margin: 0 auto;
-      padding: 12px 16px 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
     }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     /* Сегментированный переключатель в стиле iOS */
     .ios-segmented {
@@ -115,6 +104,79 @@
       border-radius: 12px;
     }
     .ios-segmented-active {
+      background-color: var(--secondary-bg-color);
+      color: #007aff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+    }
+
+    /* Шторки (Bottom Sheets) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 60;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--secondary-bg-color);
+      border-top: 1px solid var(--border-color);
+      border-radius: 24px 24px 0 0;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      max-height: 88vh;
+      overflow-y: auto;
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 70;
+    }
+    .sheet-panel.open {
+      transform: translateY(0);
+    }
+
+    /* Тост-уведомление */
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translate(-50%, -18px);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <main id="snapContainer" class="snap-container no-scrollbar">
+
+    <!-- ==================== ЭКРАН 1: ФОКУС И ПРИВЫЧКИ ==================== -->
+    <section id="focusScreen" class="snap-screen max-w-xl mx-auto w-full px-4 pt-3 pb-5 flex flex-col justify-between">
+      <div class="space-y-3">
+
         <!-- Компактная шапка с кольцом прогресса -->
         <header class="card rounded-2xl p-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 cursor-pointer flex-1" id="openGoalEditBtn">
@@ -139,7 +201,7 @@
             </div>
           </div>
 
-          <button id="openMenuBtn" type="button" class="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center shrink-0" aria-label="Меню">
+          <button id="openMenuBtn" type="button" class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0" aria-label="Меню">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
             </svg>
@@ -149,7 +211,7 @@
         <!-- Ежемесячный мини-отчёт -->
         <div id="monthlyReportCard" class="accent-report rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div>
-            <div class="text-[11px] font-semibold text-blue-700 dark:text-blue-300">Мини-отчёт месяца</div>
+            <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Мини-отчёт месяца</div>
             <div id="monthlyReportText" class="text-[11px] text-hint">Осталось 64 шага — начни с одного простого.</div>
           </div>
           <span id="monthlyBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-500 text-white shrink-0 shadow-sm">0%</span>
@@ -159,13 +221,12 @@
         <div class="card rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-green-500"></span>
-              <div>
-                <h2 class="text-sm font-bold">Привычки на сегодня</h2>
-                <p class="text-[10px] text-hint">Новый день начинается в 03:00 ночи</p>
-              </div>
+            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+            <div>
+              <h2 class="text-sm font-bold">Привычки на сегодня</h2>
             </div>
-            <span id="todayHabitsCount" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400">0/0</span>
+          </div>
+          <span id="todayHabitsCount" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400">0/0</span>
           </div>
           <div id="todayHabitsList" class="space-y-2 max-h-[34vh] overflow-y-auto no-scrollbar"></div>
         </div>
@@ -181,9 +242,9 @@
 
       </div>
 
-      <!-- Подсказка прокрутки ко второму экрану -->
+      <!-- Кнопка прокрутки ко второму экрану -->
       <button id="scrollToTableBtn" type="button" class="mt-4 w-full py-2.5 rounded-2xl btn-primary text-xs font-semibold flex items-center justify-center gap-1.5">
-        <span>Открыть календарь и таблицу 9×9</span>
+        <span>Открыть календарь и таблицу 3×3</span>
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
         </svg>
@@ -203,55 +264,6 @@
         </button>
         <span class="text-xs font-semibold text-hint">Обзор и расписание</span>
       </div>
-        <div class="min-w-0">
-          <div class="text-[10px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Главная цель</div>
-          <div id="mainGoalTitle" class="text-sm font-bold truncate">Нажми, чтобы задать цель</div>
-          <div class="text-[11px] text-hint"><span id="doneCountText">0</span> / 64 шагов закрыто</div>
-        </div>
-      </div>
-
-      <button id="openMenuBtn" type="button" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-blue-500/10 text-blue-600 dark:text-blue-400" aria-label="Меню">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
-        </svg>
-      </button>
-    </header>
-
-    <!-- Ежемесячный мини-отчёт -->
-    <div id="monthlyReportCard" class="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 border" style="background: linear-gradient(135deg, rgba(0, 122, 255, 0.10) 0%, rgba(88, 86, 214, 0.10) 100%); border-color: rgba(88, 86, 214, 0.22);">
-      <div>
-        <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Мини-отчёт месяца</div>
-        <div id="monthlyReportText" class="text-[11px] text-hint">Осталось 64 шага — начни с одного простого.</div>
-      </div>
-      <span id="monthlyBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-500 text-white shrink-0 shadow-sm">0%</span>
-    </div>
-
-    <!-- Привычки на сегодня -->
-    <div class="card rounded-2xl p-3.5 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-sm font-bold flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-green-500"></span>
-            <span>Привычки на сегодня</span>
-          </h2>
-          <p class="text-[10px] text-hint">Новый день начинается в 03:00 ночи</p>
-        </div>
-        <span id="todayHabitsCount" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-600 dark:text-green-400">0/0</span>
-      </div>
-      <div id="todayHabitsList" class="space-y-2 max-h-[28vh] overflow-y-auto no-scrollbar"></div>
-    </div>
-
-    <!-- Что делать дальше -->
-    <div class="card rounded-2xl p-3.5 space-y-2">
-      <h2 class="text-sm font-bold flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-orange-500"></span>
-        <span>Что делать дальше</span>
-      </h2>
-      <div id="nextStepsList" class="space-y-1.5"></div>
-    </div>
-
-    <!-- ==================== ТАБЛИЦА И КАЛЕНДАРЬ (СРАЗУ ВИДНЫ ВНИЗУ) ==================== -->
-    <section id="tableScreen" class="space-y-3 pt-1">
 
       <!-- Общий микро-календарь на 7 дней для всех повторяющихся заданий -->
       <div class="card rounded-2xl p-3 space-y-2">
@@ -318,7 +330,7 @@
     <div id="difficultyPickerWrap" class="hidden p-3 rounded-xl border border-custom mb-3" style="background-color: var(--bg-color);">
       <div class="flex items-center justify-between mb-2">
         <span class="text-xs font-semibold">Трудность на старте</span>
-        <span id="difficultyLabel" class="text-[11px] font-semibold text-hint">3 / 5</span>
+        <span id="difficultyLabel" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">3 / 5</span>
       </div>
       <div class="grid grid-cols-5 gap-1.5">
         <button type="button" data-diff="1" class="diff-btn py-2 rounded-lg text-xs font-bold border border-custom transition">1</button>
@@ -413,6 +425,15 @@
       tg.expand();
     }
 
+    // Проверка поддержки CloudStorage (доступно с Bot API 6.9)
+    function isCloudStorageSupported() {
+      return !!(
+        tg &&
+        tg.CloudStorage &&
+        (typeof tg.isVersionAtLeast === 'function' ? tg.isVersionAtLeast('6.9') : false)
+      );
+    }
+
     const STORAGE_KEY = 'mandalart_tg_v2';
     const HABIT_TARGETS = { daily: 14, weekly: 4, monthly: 3 };
     const HABIT_TARGET_HINTS = {
@@ -485,7 +506,7 @@
           m.pillars[pIdx].steps[sIdx].text = text;
         });
       });
-      // Пара примеров привычек
+      // Несколько примеров привычек
       m.pillars[0].steps[0].isHabit = true;
       m.pillars[0].steps[0].habitFreq = 'daily';
       m.pillars[3].steps[0].isHabit = true;
@@ -515,7 +536,7 @@
       if (!state.activeMandalaId && state.mandalas[0]) {
         state.activeMandalaId = state.mandalas[0].id;
       }
-      if (tg && tg.CloudStorage) {
+      if (isCloudStorageSupported()) {
         tg.CloudStorage.getItem(STORAGE_KEY, (err, value) => {
           if (!err && value) {
             try {
@@ -535,7 +556,7 @@
       try {
         const serialized = JSON.stringify(state);
         localStorage.setItem(STORAGE_KEY, serialized);
-        if (tg && tg.CloudStorage && serialized.length < 4000) {
+        if (isCloudStorageSupported() && serialized.length < 4000) {
           tg.CloudStorage.setItem(STORAGE_KEY, serialized);
         }
       } catch (e) {}
@@ -667,7 +688,6 @@
       if (!m) return;
       syncHabitCompletionFlags(m);
 
-      // Прогресс
       let doneCount = 0;
       m.pillars.forEach(p => p.steps.forEach(s => { if (isStepCompletedForProgress(s)) doneCount++; }));
       const pct = Math.round((doneCount / 64) * 100);
@@ -678,7 +698,6 @@
       const circ = 125.66;
       ring.style.strokeDashoffset = String(circ - (circ * pct) / 100);
 
-      // Мини-отчёт
       document.getElementById('monthlyBadge').textContent = `${pct}%`;
       document.getElementById('monthlyReportText').textContent =
         doneCount === 64
@@ -710,7 +729,29 @@
       countEl.textContent = `${doneToday}/${items.length}`;
 
       if (!items.length) {
-        list.innerHTML = `<div class="text-xs text-hint py-3 text-center">На сегодня повторяющихся заданий нет. Включи тумблер в любом шаге таблицы.</div>`;
+        list.innerHTML = `
+          <div class="py-2 text-center space-y-1.5">
+            <button id="emptyHabitsHintBtn" type="button" class="text-xs font-medium text-blue-600 dark:text-blue-400 underline underline-offset-4">
+              На сегодня заданий не запланировано
+            </button>
+            <div id="emptyHabitsTip" class="hidden text-[11px] text-hint leading-relaxed px-2">
+              Откройте <button id="jumpToTableFromTipBtn" type="button" class="font-semibold text-blue-600 dark:text-blue-400 underline">таблицу 3×3</button>, выберите любой шаг и включите тумблер «Повторяющееся задание».
+            </div>
+          </div>
+        `;
+        const hintBtn = document.getElementById('emptyHabitsHintBtn');
+        const tipBox = document.getElementById('emptyHabitsTip');
+        const jumpBtn = document.getElementById('jumpToTableFromTipBtn');
+        if (hintBtn && tipBox) {
+          hintBtn.addEventListener('click', () => {
+            tipBox.classList.toggle('hidden');
+          });
+        }
+        if (jumpBtn) {
+          jumpBtn.addEventListener('click', () => {
+            document.getElementById('tableScreen')?.scrollIntoView({ behavior: 'smooth' });
+          });
+        }
         return;
       }
 
@@ -825,7 +866,6 @@
         overviewGrid.classList.remove('hidden');
         stepsList.classList.add('hidden');
 
-        // 3×3: 8 направлений вокруг центральной карточки главной цели
         const order = [0, 1, 2, 3, 'CENTER', 4, 5, 6, 7];
         overviewGrid.innerHTML = '';
         order.forEach(slot => {
@@ -1107,12 +1147,14 @@
       showToast('Сохранено');
     });
 
-    // Навигация между экранами и направлениями
+    // Навигация между двумя экранами
     document.getElementById('scrollToTableBtn').addEventListener('click', () => {
       document.getElementById('tableScreen').scrollIntoView({ behavior: 'smooth' });
     });
     document.getElementById('scrollToTopBtn').addEventListener('click', () => {
       document.getElementById('snapContainer').scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
     // Навигация между направлениями
     document.getElementById('backToOverviewBtn').addEventListener('click', () => {
       state.activePillarIdx = null;
@@ -1215,7 +1257,6 @@
       ctx.font = '22px Inter, sans-serif';
       ctx.fillText(m.mainGoal || 'Моя цель', 48, 128);
 
-      // Заблюренная сетка 3×3 с подсветкой текущего блока
       const startX = 110, startY = 200, size = 150, gap = 25;
       const order = [0, 1, 2, 3, 'C', 4, 5, 6, 7];
       order.forEach((slot, idx) => {
