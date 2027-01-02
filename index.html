@@ -1,18 +1,307 @@
-<!-- ... existing code ... -->
-  <!-- Шторка редактирования (Цель / Направление / Шаг) -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>8 граней цели — Мандала-чарт</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-color: #f2f2f7;
+      --secondary-bg-color: #ffffff;
+      --text-color: #111827;
+      --hint-color: #6b7280;
+      --border-color: rgba(15, 23, 42, 0.08);
+      --button-color: #007aff;
+      --button-text-color: #ffffff;
+      --accent-green: #34c759;
+      --accent-orange: #ff9500;
+      --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #000000;
+        --secondary-bg-color: #1c1c1e;
+        --text-color: #f9fafb;
+        --hint-color: #9ca3af;
+        --border-color: rgba(255, 255, 255, 0.12);
+        --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      overflow: hidden;
+    }
+
+    .text-hint { color: var(--hint-color); }
+    .border-custom { border-color: var(--border-color); }
+    .card {
+      background-color: var(--secondary-bg-color);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--card-shadow);
+    }
+
+    .btn-primary {
+      background-color: var(--button-color);
+      color: var(--button-text-color);
+    }
+    .btn-secondary {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+    }
+
+    /* Двухэкранный snap-scroll */
+    .snap-container {
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+    .snap-screen {
+      min-height: 100vh;
+      min-height: 100dvh;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Сегментированный переключатель в стиле iOS */
+    .ios-segmented {
+      background-color: var(--bg-color);
+      border: 1px solid var(--border-color);
+      padding: 3px;
+      border-radius: 12px;
+    }
+    .ios-segmented-active {
+      background-color: var(--secondary-bg-color);
+      color: var(--text-color);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Шторки (Bottom Sheets) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 40;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--secondary-bg-color);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateY(105%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+    }
+    .sheet-panel.open {
+      transform: translateY(0);
+    }
+
+    /* Тост-уведомление */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Скрытый скроллбар */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Контейнер с двухэкранным скроллом -->
+  <div id="snapContainer" class="snap-container">
+
+    <!-- ==================== ЭКРАН 1: ФОКУС И ПРИВЫЧКИ ==================== -->
+    <section class="snap-screen max-w-xl mx-auto w-full px-4 pt-3 pb-6 justify-between">
+      <div class="space-y-3">
+
+        <!-- Компактная шапка с кольцом прогресса -->
+        <header class="card rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0 cursor-pointer flex-1" id="openGoalEditBtn">
+            <!-- Кольцо прогресса (Apple Activity style) -->
+            <div class="relative w-12 h-12 shrink-0 flex items-center justify-center">
+              <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="5"></circle>
+                <circle id="progressRing" cx="24" cy="24" r="20" fill="none" stroke="#007aff" stroke-width="5" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66" class="transition-all duration-500"></circle>
+              </svg>
+              <span id="progressPercentText" class="absolute text-[11px] font-bold">0%</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-hint">Главная цель</div>
+              <div id="mainGoalTitle" class="text-sm font-bold truncate">Нажми, чтобы задать цель</div>
+              <div class="text-[11px] text-hint"><span id="doneCountText">0</span> / 64 шагов закрыто</div>
+            </div>
+          </div>
+
+          <button id="openMenuBtn" type="button" class="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center shrink-0" aria-label="Меню">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+        </header>
+
+        <!-- Ежемесячный мини-отчёт -->
+        <div id="monthlyReportCard" class="card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-semibold">Мини-отчёт месяца</div>
+            <div id="monthlyReportText" class="text-[11px] text-hint">Осталось 64 шага — начни с одного простого.</div>
+          </div>
+          <span id="monthlyBadge" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-blue-500/10 text-blue-500 shrink-0">0%</span>
+        </div>
+
+        <!-- Привычки на сегодня -->
+        <div class="card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold">Привычки на сегодня</h2>
+              <p class="text-[10px] text-hint">Новый день начинается в 03:00 ночи</p>
+            </div>
+            <span id="todayHabitsCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 dark:text-green-400">0/0</span>
+          </div>
+          <div id="todayHabitsList" class="space-y-2 max-h-[34vh] overflow-y-auto no-scrollbar"></div>
+        </div>
+
+        <!-- Что делать дальше -->
+        <div class="card rounded-2xl p-3.5 space-y-2">
+          <h2 class="text-sm font-bold">Что делать дальше</h2>
+          <div id="nextStepsList" class="space-y-1.5"></div>
+        </div>
+
+      </div>
+
+      <!-- Подсказка прокрутки ко второму экрану -->
+      <button id="scrollToTableBtn" type="button" class="mt-4 w-full py-2.5 rounded-2xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5">
+        <span>Открыть календарь и таблицу 9×9</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </button>
+    </section>
+
+    <!-- ==================== ЭКРАН 2: КАЛЕНДАРЬ И ТАБЛИЦА ==================== -->
+    <section id="tableScreen" class="snap-screen max-w-xl mx-auto w-full px-4 pt-3 pb-8 space-y-3">
+
+      <!-- Кнопка возврата наверх + заголовок -->
+      <div class="flex items-center justify-between">
+        <button id="scrollToTopBtn" type="button" class="px-3 py-1.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"></path>
+          </svg>
+          <span>К делам</span>
+        </button>
+        <span class="text-xs font-semibold text-hint">Обзор и расписание</span>
+      </div>
+
+      <!-- Общий микро-календарь на 7 дней для всех повторяющихся заданий -->
+      <div class="card rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold">Календарь привычек (7 дней)</h3>
+          <span class="text-[10px] text-hint">Запланировано / выполнено</span>
+        </div>
+        <div id="microCalendarGrid" class="grid grid-cols-7 gap-1.5 text-center"></div>
+      </div>
+
+      <!-- Навигация внутри таблицы (Обзор 3×3 или конкретное направление) -->
+      <div id="tableViewCard" class="card rounded-2xl p-3 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div id="pillarNavControls" class="hidden flex items-center gap-1.5 w-full justify-between">
+            <button id="backToOverviewBtn" type="button" class="px-2.5 py-1.5 rounded-lg btn-secondary text-xs font-semibold">← 3×3</button>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <button id="prevPillarBtn" type="button" class="w-7 h-7 rounded-lg btn-secondary text-xs font-bold">‹</button>
+              <span id="activePillarTitle" class="text-xs font-bold truncate max-w-[160px]">Направление</span>
+              <button id="nextPillarBtn" type="button" class="w-7 h-7 rounded-lg btn-secondary text-xs font-bold">›</button>
+            </div>
+            <button id="editActivePillarBtn" type="button" class="px-2 py-1.5 rounded-lg btn-secondary text-xs font-semibold">Изм.</button>
+          </div>
+          <div id="overviewHeader" class="flex items-center justify-between w-full">
+            <span class="text-xs font-bold">8 направлений цели</span>
+            <span class="text-[10px] text-hint">Нажми на блок</span>
+          </div>
+        </div>
+
+        <!-- Сетка 3×3 (без лишней нумерации) -->
+        <div id="overviewGrid" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- Список 8 шагов внутри выбранного направления -->
+        <div id="pillarStepsList" class="hidden space-y-2"></div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- ==================== ШТОРКА РЕДАКТИРОВАНИЯ ==================== -->
   <div id="editBackdrop" class="sheet-backdrop"></div>
   <div id="editSheet" class="sheet-panel max-w-xl mx-auto px-4 pt-3">
     <div class="w-10 h-1 rounded-full bg-gray-400/40 mx-auto mb-3"></div>
     <div class="flex items-center justify-between mb-3">
       <h2 id="editSheetTitle" class="text-base font-bold">Редактирование</h2>
-      <button id="closeEditSheetBtn" class="text-xs font-semibold text-hint px-2 py-1">Закрыть</button>
+      <button id="closeEditSheetBtn" type="button" class="text-xs font-semibold text-hint px-2 py-1">Закрыть</button>
     </div>
 
     <div class="mb-3">
-      <textarea id="editInput" rows="3" placeholder="Введи формулировку..." class="w-full rounded-xl p-3 text-sm border border-custom outline-none focus:ring-2" style="background-color: var(--bg-color); color: var(--text-color);"></textarea>
+      <textarea id="editInput" rows="3" placeholder="Введи формулировку..." class="w-full rounded-xl p-3 text-sm border border-custom outline-none focus:ring-2 focus:ring-blue-500/40" style="background-color: var(--bg-color); color: var(--text-color);"></textarea>
     </div>
 
-    <!-- Оценка трудности (обязательный/прямой блок для главной цели или через тумблер для шага/направления) -->
+    <!-- Необязательный переключатель трудности для шагов и направлений -->
     <div id="difficultyToggleRow" class="hidden flex items-center justify-between p-3 rounded-xl border border-custom mb-2" style="background-color: var(--bg-color);">
       <div>
         <div class="text-xs font-semibold">Оценить трудность</div>
@@ -38,12 +327,12 @@
       </div>
     </div>
 
-    <!-- Блок настроек шага (регулярность / привычка) -->
+    <!-- Настройки шага (повторяющееся задание) -->
     <div id="stepOptionsWrap" class="hidden mb-3 space-y-2">
       <div class="flex items-center justify-between p-3 rounded-xl border border-custom" style="background-color: var(--bg-color);">
         <div>
           <div class="text-xs font-semibold">Повторяющееся задание</div>
-          <div class="text-[11px] text-hint">Закрывается при 100% силы привычки</div>
+          <div class="text-[11px] text-hint">Закрывается строго при 100% силы привычки</div>
         </div>
         <label class="relative inline-flex items-center cursor-pointer">
           <input id="editHabitToggle" type="checkbox" class="sr-only peer" />
@@ -58,14 +347,10 @@
           <button type="button" data-freq="weekly" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold transition">Дни недели</button>
           <button type="button" data-freq="monthly" class="freq-btn py-1.5 rounded-lg text-[11px] font-semibold transition">Ежемесячно</button>
         </div>
-        <!-- Подпись с фиксированным порогом закрытия -->
-        <p id="habitTargetHint" class="text-[11px] text-hint leading-snug">
-          Для закрытия карточки (100% силы): выполните задание 14 раз подряд.
-        </p>
+        <p id="habitTargetHint" class="text-[11px] text-hint leading-snug"></p>
 
-        <!-- Выбор дней недели -->
         <div id="weeklyDaysWrap" class="hidden pt-1">
-          <div class="text-[11px] text-hint mb-1.5">Выберите дни:</div>
+          <div class="text-[11px] text-hint mb-1.5">Выберите дни недели:</div>
           <div class="grid grid-cols-7 gap-1">
             <button type="button" data-dow="1" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Пн</button>
             <button type="button" data-dow="2" class="dow-btn py-1.5 rounded-lg text-[11px] font-semibold border border-custom">Вт</button>
@@ -77,16 +362,12 @@
           </div>
         </div>
 
-        <!-- Выбор числа месяца -->
-        <div id="monthlyDayWrap" class="hidden pt-1">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] text-hint">Число месяца:</span>
-            <input id="monthlyDayInput" type="number" min="1" max="31" value="1" class="w-16 text-center rounded-lg py-1 text-xs font-semibold border border-custom" style="background-color: var(--secondary-bg-color); color: var(--text-color);" />
-          </div>
+        <div id="monthlyDayWrap" class="hidden pt-1 flex items-center justify-between">
+          <span class="text-[11px] text-hint">Число месяца:</span>
+          <input id="monthlyDayInput" type="number" min="1" max="31" value="1" class="w-16 text-center rounded-lg py-1 text-xs font-semibold border border-custom" style="background-color: var(--secondary-bg-color); color: var(--text-color);" />
         </div>
       </div>
 
-      <!-- Кнопка ручного статуса (скрывается для повторяющихся заданий) -->
       <button id="editToggleDoneBtn" type="button" class="w-full py-2.5 rounded-xl text-xs font-semibold btn-secondary">Отметить выполненным</button>
     </div>
 
@@ -94,127 +375,538 @@
 
     <div class="flex gap-2">
       <button id="saveEditBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold btn-primary">Сохранить</button>
-      <button id="shareAchievementBtn" type="button" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold btn-secondary">Поделиться</button>
+      <button id="shareAchievementBtn" type="button" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold btn-secondary">Постер</button>
     </div>
   </div>
-<!-- ... existing code ... -->
-<script>
-// ... existing code ...
 
-    // Фиксированные пороги закрытия (100% силы привычки) для каждого режима
-    const HABIT_TARGETS = {
-      daily: 14,   // 14 раз подряд
-      weekly: 4,   // 4 запланированных дня подряд
-      monthly: 3,  // 3 запланированных месяца подряд
-    };
+  <!-- ==================== ШТОРКА МЕНЮ ==================== -->
+  <div id="menuBackdrop" class="sheet-backdrop"></div>
+  <div id="menuSheet" class="sheet-panel max-w-xl mx-auto px-4 pt-3">
+    <div class="w-10 h-1 rounded-full bg-gray-400/40 mx-auto mb-3"></div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-base font-bold">Управление</h2>
+      <button id="closeMenuSheetBtn" type="button" class="text-xs font-semibold text-hint px-2 py-1">Закрыть</button>
+    </div>
 
-    const HABIT_TARGET_HINTS = {
-      daily: 'Ежедневно: 14 раз подряд — карточка автоматически закроется (100% силы). Пропуск снижает силу ниже 100% и снова открывает её.',
-      weekly: 'Дни недели: 4 запланированных выполнения подряд — карточка закроется (100% силы). Пропуск запланированного дня снова откроет её.',
-      monthly: 'Ежемесячно: 3 месяца подряд в выбранное число — карточка закроется (100% силы). Пропуск месяца снова откроет её.',
-    };
+    <div class="space-y-2 mb-4">
+      <button id="addHomeScreenBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Добавить на экран «Домой»</button>
+      <button id="loadExampleBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Загрузить пример мандалы</button>
+      <button id="newMandalaBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Создать новую цель</button>
+      <button id="exportJsonBtn" type="button" class="w-full py-2.5 px-3 rounded-xl btn-secondary text-xs font-semibold text-left">Экспорт данных (JSON)</button>
+    </div>
 
-    function getHabitTargetDays(step) {
-      const freq = step?.habitFreq || 'daily';
-      return HABIT_TARGETS[freq] || HABIT_TARGETS.daily;
+    <div class="text-[11px] font-semibold text-hint mb-1.5">Ваши цели</div>
+    <div id="mandalaList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+  </div>
+
+  <!-- Скрытый canvas для генерации постера и конфетти -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-[90]"></canvas>
+  <canvas id="posterCanvas" width="720" height="900" class="hidden"></canvas>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
     }
 
-    // Проверка, запланировано ли задание на конкретную дату (объект Date с учётом сдвига 03:00)
+    const STORAGE_KEY = 'mandalart_tg_v2';
+    const HABIT_TARGETS = { daily: 14, weekly: 4, monthly: 3 };
+    const HABIT_TARGET_HINTS = {
+      daily: 'Ежедневно: 14 раз подряд — карточка автоматически закроется (100% силы). Пропуск снова откроет её.',
+      weekly: 'Дни недели: 4 запланированных дня подряд — карточка закроется (100% силы). Пропуск снова откроет её.',
+      monthly: 'Ежемесячно: 3 месяца подряд в выбранное число — карточка закроется (100% силы). Пропуск снова откроет её.',
+    };
+
+    // Сдвиг времени на -3 часа (новый день начинается в 03:00 ночи)
+    function getShiftedNow() {
+      const d = new Date();
+      d.setHours(d.getHours() - 3);
+      return d;
+    }
+
+    function formatDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayKey() {
+      return formatDateKey(getShiftedNow());
+    }
+
+    function createEmptyMandala(title = '') {
+      const today = getTodayKey();
+      return {
+        id: 'm_' + Date.now(),
+        mainGoal: title,
+        difficulty: 3,
+        createdAt: today,
+        pillars: Array.from({ length: 8 }, () => ({
+          title: '',
+          difficulty: null,
+          createdAt: today,
+          steps: Array.from({ length: 8 }, () => ({
+            text: '',
+            done: false,
+            difficulty: null,
+            createdAt: today,
+            completedAt: null,
+            isHabit: false,
+            habitFreq: 'daily',
+            habitWeekDays: [1, 2, 3, 4, 5],
+            habitMonthDay: 1,
+            habitHistory: {},
+          })),
+        })),
+      };
+    }
+
+    function createExampleMandala() {
+      const m = createEmptyMandala('Запустить свой проект и чувствовать себя энергично');
+      m.difficulty = 4;
+      const samplePillars = [
+        ['Здоровье', ['Утренняя зарядка', 'Вода утром', 'Сон до 23:30', '10 000 шагов', 'Растяжка', 'Без сахара', 'Свежий воздух', 'Чек-ап']],
+        ['Продукт', ['MVP-функции', 'Тесты с друзьями', 'Лендинг', 'Фидбэк-форма', 'Чистый дизайн', 'Онбординг', 'Аналитика', 'Релиз']],
+        ['Финансы', ['Учёт расходов', 'Подушка безопасности', 'Бюджет на маркетинг', 'Тарифы', 'Подписка', 'Резерв', 'Налоги', 'Цель по доходу']],
+        ['Навыки', ['Чтение 20 мин', 'Курс по UX', 'Английский', 'Практика кода', 'Заметки', 'Подкасты', 'Статьи', 'Ревью недели']],
+        ['Контент', ['Пост в неделю', 'История запуска', 'Кейсы', 'Ответы в чате', 'Короткое видео', 'Чек-лист', 'Подборки', 'План контента']],
+        ['Среда', ['Убрать стол', 'Фокус-таймер', 'Без соцсетей утром', 'Рабочий блок', 'Заметки в одном месте', 'Бэкапы', 'Календарь', 'Чистая почта']],
+        ['Люди', ['Разговор с ментором', 'Встреча с другом', 'Семья без телефона', 'Нетворкинг', 'Обратная связь', 'Помощь новичку', 'Партнёрство', 'Благодарности']],
+        ['Отдых', ['Выходной без экрана', 'Прогулка', 'Хобби', 'Книга для души', 'Медитация', 'Поездка', 'Тихий вечер', 'Спа']],
+      ];
+      samplePillars.forEach(([title, steps], pIdx) => {
+        m.pillars[pIdx].title = title;
+        steps.forEach((text, sIdx) => {
+          m.pillars[pIdx].steps[sIdx].text = text;
+        });
+      });
+      // Пара примеров привычек
+      m.pillars[0].steps[0].isHabit = true;
+      m.pillars[0].steps[0].habitFreq = 'daily';
+      m.pillars[3].steps[0].isHabit = true;
+      m.pillars[3].steps[0].habitFreq = 'daily';
+      m.pillars[4].steps[0].isHabit = true;
+      m.pillars[4].steps[0].habitFreq = 'weekly';
+      m.pillars[4].steps[0].habitWeekDays = [1, 4];
+      return m;
+    }
+
+    let state = {
+      mandalas: [createEmptyMandala('')],
+      activeMandalaId: null,
+      activePillarIdx: null,
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.mandalas) && parsed.mandalas.length) {
+            state = parsed;
+          }
+        }
+      } catch (e) {}
+      if (!state.activeMandalaId && state.mandalas[0]) {
+        state.activeMandalaId = state.mandalas[0].id;
+      }
+      if (tg && tg.CloudStorage) {
+        tg.CloudStorage.getItem(STORAGE_KEY, (err, value) => {
+          if (!err && value) {
+            try {
+              const parsed = JSON.parse(value);
+              if (parsed && Array.isArray(parsed.mandalas) && parsed.mandalas.length) {
+                state = parsed;
+                localStorage.setItem(STORAGE_KEY, value);
+                renderAll();
+              }
+            } catch (e) {}
+          }
+        });
+      }
+    }
+
+    function saveState() {
+      try {
+        const serialized = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        if (tg && tg.CloudStorage && serialized.length < 4000) {
+          tg.CloudStorage.setItem(STORAGE_KEY, serialized);
+        }
+      } catch (e) {}
+    }
+
+    function getActiveMandala() {
+      return state.mandalas.find(m => m.id === state.activeMandalaId) || state.mandalas[0];
+    }
+
+    function getHabitTargetDays(step) {
+      return HABIT_TARGETS[step?.habitFreq || 'daily'] || 14;
+    }
+
     function isHabitScheduledOnDate(step, dateObj) {
       const freq = step?.habitFreq || 'daily';
       if (freq === 'daily') return true;
       if (freq === 'weekly') {
-        const days = Array.isArray(step.habitWeekDays) && step.habitWeekDays.length ? step.habitWeekDays : [1, 2, 3, 4, 5, 6, 0];
+        const days = Array.isArray(step.habitWeekDays) && step.habitWeekDays.length ? step.habitWeekDays : [1, 2, 3, 4, 5];
         return days.includes(dateObj.getDay());
       }
       if (freq === 'monthly') {
-        const targetDay = Math.min(31, Math.max(1, parseInt(step.habitMonthDay || 1, 10)));
-        return dateObj.getDate() === targetDay;
+        return dateObj.getDate() === Math.min(31, Math.max(1, parseInt(step.habitMonthDay || 1, 10)));
       }
       return true;
     }
 
-    // Получить последние N запланированных дат (в виде ключей YYYY-MM-DD) до сегодняшнего дня включительно
     function getLastScheduledKeys(step, count) {
       const keys = [];
       const maxLookback = (step?.habitFreq === 'monthly') ? 450 : 120;
       const nowShifted = getShiftedNow();
-
       for (let offset = 0; offset < maxLookback && keys.length < count; offset++) {
         const d = new Date(nowShifted);
         d.setDate(d.getDate() - offset);
-        if (isHabitScheduledOnDate(step, d)) {
-          keys.push(formatDateKey(d));
-        }
+        if (isHabitScheduledOnDate(step, d)) keys.push(formatDateKey(d));
       }
       return keys;
     }
 
-    // Расчёт силы привычки (0–100%) строго по запланированным датам и фиксированному порогу
     function getHabitStrength(step) {
       if (!step || !step.isHabit) return 0;
       const target = getHabitTargetDays(step);
       const history = step.habitHistory || {};
-      const scheduledKeys = getLastScheduledKeys(step, target);
-      if (scheduledKeys.length === 0) return 0;
-
-      let completed = 0;
-      for (const k of scheduledKeys) {
-        if (history[k]) completed++;
-      }
-      return Math.round((completed / target) * 100);
+      const keys = getLastScheduledKeys(step, target);
+      if (!keys.length) return 0;
+      const done = keys.filter(k => !!history[k]).length;
+      return Math.round((done / target) * 100);
     }
 
-    // Привычка считается закреплённой/закрытой ТОЛЬКО если текущая сила равна 100%
     function isHabitMastered(step) {
       return !!step?.isHabit && getHabitStrength(step) >= 100;
     }
 
-    // Единая проверка закрытия шага для общего прогресса 64
     function isStepCompletedForProgress(step) {
       if (!step) return false;
-      if (step.isHabit) {
-        // Для повторяющихся заданий статус закрытия строго привязан к 100% силы привычки
-        return isHabitMastered(step);
-      }
-      return !!step.done;
+      return step.isHabit ? isHabitMastered(step) : !!step.done;
     }
 
-    // Синхронизация флагов done и completedAt для всех привычек (автозакрытие и авто-раскрытие при пропуске)
     function syncHabitCompletionFlags(mandala) {
-      if (!mandala || !Array.isArray(mandala.pillars)) return { changed: false, newlyMastered: [], reopened: [] };
-      let changed = false;
-      const newlyMastered = [];
-      const reopened = [];
+      if (!mandala) return;
       const todayKey = getTodayKey();
-
-      mandala.pillars.forEach((p, pIdx) => {
-        (p.steps || []).forEach((s, sIdx) => {
+      mandala.pillars.forEach(p => {
+        p.steps.forEach(s => {
           if (!s.isHabit) return;
           const mastered = isHabitMastered(s);
           if (mastered && !s.done) {
             s.done = true;
             s.completedAt = todayKey;
-            changed = true;
-            newlyMastered.push({ pIdx, sIdx, text: s.text || 'Привычка' });
+            fireConfetti();
+            showToast(`Привычка закрыта на 100%: ${s.text}`);
           } else if (!mastered && s.done) {
-            // При пропуске запланированного дня сила < 100% -> карточка снова открывается
             s.done = false;
             s.completedAt = null;
-            changed = true;
-            reopened.push({ pIdx, sIdx, text: s.text || 'Привычка' });
+          }
+        });
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function fireConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#007aff', '#34c759', '#ff9500', '#ff2d55', '#af52de'];
+      const parts = Array.from({ length: 42 }, () => ({
+        x: canvas.width / 2,
+        y: canvas.height * 0.4,
+        vx: (Math.random() - 0.5) * 9,
+        vy: Math.random() * -8 - 2,
+        r: Math.random() * 4 + 3,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        life: 1,
+      }));
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        parts.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.28;
+          p.life -= 0.022;
+          if (p.life > 0) {
+            alive = true;
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.c;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.globalAlpha = 1;
+        if (alive) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    // ==================== РЕНДЕР ====================
+    function renderAll() {
+      const m = getActiveMandala();
+      if (!m) return;
+      syncHabitCompletionFlags(m);
+
+      // Прогресс
+      let doneCount = 0;
+      m.pillars.forEach(p => p.steps.forEach(s => { if (isStepCompletedForProgress(s)) doneCount++; }));
+      const pct = Math.round((doneCount / 64) * 100);
+      document.getElementById('mainGoalTitle').textContent = m.mainGoal || 'Нажми, чтобы задать цель';
+      document.getElementById('doneCountText').textContent = doneCount;
+      document.getElementById('progressPercentText').textContent = `${pct}%`;
+      const ring = document.getElementById('progressRing');
+      const circ = 125.66;
+      ring.style.strokeDashoffset = String(circ - (circ * pct) / 100);
+
+      // Мини-отчёт
+      document.getElementById('monthlyBadge').textContent = `${pct}%`;
+      document.getElementById('monthlyReportText').textContent =
+        doneCount === 64
+          ? 'Поздравляем! Все 64 шага закрыты!'
+          : `Закрыто ${doneCount}, осталось ${64 - doneCount}. Двигайся маленькими шагами.`;
+
+      renderTodayHabits(m);
+      renderNextSteps(m);
+      renderMicroCalendar(m);
+      renderTableView(m);
+    }
+
+    function renderTodayHabits(m) {
+      const list = document.getElementById('todayHabitsList');
+      const countEl = document.getElementById('todayHabitsCount');
+      const todayDate = getShiftedNow();
+      const todayKey = getTodayKey();
+      const items = [];
+
+      m.pillars.forEach((p, pIdx) => {
+        p.steps.forEach((s, sIdx) => {
+          if (s.isHabit && isHabitScheduledOnDate(s, todayDate)) {
+            items.push({ pIdx, sIdx, s, pTitle: p.title || 'Без названия' });
           }
         });
       });
 
-      return { changed, newlyMastered, reopened };
+      const doneToday = items.filter(it => !!(it.s.habitHistory || {})[todayKey]).length;
+      countEl.textContent = `${doneToday}/${items.length}`;
+
+      if (!items.length) {
+        list.innerHTML = `<div class="text-xs text-hint py-3 text-center">На сегодня повторяющихся заданий нет. Включи тумблер в любом шаге таблицы.</div>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      items.forEach(({ pIdx, sIdx, s, pTitle }) => {
+        const checked = !!(s.habitHistory || {})[todayKey];
+        const strength = getHabitStrength(s);
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border border-custom';
+        row.style.backgroundColor = 'var(--bg-color)';
+        row.innerHTML = `
+          <button type="button" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${checked ? 'bg-green-500 border-green-500 text-white' : 'border-gray-400'}">
+              ${checked ? '✓' : ''}
+            </span>
+            <span class="min-w-0">
+              <span class="block text-xs font-semibold truncate ${checked ? 'line-through text-hint' : ''}">${s.text || 'Без названия'}</span>
+              <span class="block text-[10px] text-hint truncate">${pTitle} · Сила ${strength}%</span>
+            </span>
+          </button>
+          <button type="button" class="text-[11px] font-semibold text-hint px-2 py-1">Изм.</button>
+        `;
+        const [toggleBtn, editBtn] = row.querySelectorAll('button');
+        toggleBtn.addEventListener('click', () => {
+          if (!s.habitHistory) s.habitHistory = {};
+          s.habitHistory[todayKey] = !s.habitHistory[todayKey];
+          if (s.habitHistory[todayKey] && tg?.HapticFeedback) {
+            tg.HapticFeedback.notificationOccurred('success');
+          }
+          saveState();
+          renderAll();
+        });
+        editBtn.addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
+        list.appendChild(row);
+      });
     }
 
-    // ... existing code ...
+    function renderNextSteps(m) {
+      const wrap = document.getElementById('nextStepsList');
+      const candidates = [];
+      m.pillars.forEach((p, pIdx) => {
+        p.steps.forEach((s, sIdx) => {
+          if (!s.isHabit && s.text && !s.done) {
+            candidates.push({ pIdx, sIdx, s, pTitle: p.title || 'Направление' });
+          }
+        });
+      });
 
-    // Переменные состояния шторки редактирования
-    let editContext = null; // { type: 'goal' | 'pillar' | 'step', pIdx, sIdx }
-    let tempDifficulty = null;
+      if (!candidates.length) {
+        wrap.innerHTML = `<div class="text-xs text-hint">Добавь шаги в таблице ниже, чтобы увидеть подсказки.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = '';
+      candidates.slice(0, 3).forEach(({ pIdx, sIdx, s, pTitle }) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'w-full flex items-center justify-between p-2.5 rounded-xl border border-custom text-left';
+        el.style.backgroundColor = 'var(--bg-color)';
+        el.innerHTML = `
+          <span class="min-w-0">
+            <span class="block text-xs font-semibold truncate">${s.text}</span>
+            <span class="block text-[10px] text-hint truncate">${pTitle}${s.difficulty ? ` · Трудность ${s.difficulty}/5` : ''}</span>
+          </span>
+          <span class="text-[11px] font-semibold text-blue-500 shrink-0 ml-2">Открыть</span>
+        `;
+        el.addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
+        wrap.appendChild(el);
+      });
+    }
+
+    function renderMicroCalendar(m) {
+      const grid = document.getElementById('microCalendarGrid');
+      const now = getShiftedNow();
+      const labels = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      grid.innerHTML = '';
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        const key = formatDateKey(d);
+        let planned = 0;
+        let done = 0;
+        m.pillars.forEach(p => p.steps.forEach(s => {
+          if (s.isHabit && isHabitScheduledOnDate(s, d)) {
+            planned++;
+            if ((s.habitHistory || {})[key]) done++;
+          }
+        }));
+        const full = planned > 0 && done === planned;
+        const cell = document.createElement('div');
+        cell.className = `rounded-xl p-1.5 border ${i === 0 ? 'border-blue-500' : 'border-custom'}`;
+        cell.style.backgroundColor = full ? 'rgba(52, 199, 89, 0.14)' : 'var(--bg-color)';
+        cell.innerHTML = `
+          <div class="text-[10px] font-semibold text-hint">${labels[d.getDay()]}</div>
+          <div class="text-xs font-bold">${d.getDate()}</div>
+          <div class="text-[10px] font-semibold ${full ? 'text-green-600 dark:text-green-400' : 'text-hint'}">${planned ? `${done}/${planned}` : '—'}</div>
+        `;
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderTableView(m) {
+      const overviewHeader = document.getElementById('overviewHeader');
+      const pillarNav = document.getElementById('pillarNavControls');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const stepsList = document.getElementById('pillarStepsList');
+
+      if (state.activePillarIdx === null) {
+        overviewHeader.classList.remove('hidden');
+        pillarNav.classList.add('hidden');
+        overviewGrid.classList.remove('hidden');
+        stepsList.classList.add('hidden');
+
+        // 3×3: 8 направлений вокруг центральной карточки главной цели
+        const order = [0, 1, 2, 3, 'CENTER', 4, 5, 6, 7];
+        overviewGrid.innerHTML = '';
+        order.forEach(slot => {
+          if (slot === 'CENTER') {
+            const c = document.createElement('button');
+            c.type = 'button';
+            c.className = 'aspect-square rounded-xl p-2 flex flex-col items-center justify-center text-center btn-primary shadow-sm';
+            c.innerHTML = `<span class="text-[10px] font-bold leading-tight line-clamp-3">${m.mainGoal || 'Главная цель'}</span>`;
+            c.addEventListener('click', () => openEditSheet('goal'));
+            overviewGrid.appendChild(c);
+            return;
+          }
+          const p = m.pillars[slot];
+          const done = p.steps.filter(isStepCompletedForProgress).length;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'aspect-square rounded-xl p-2 border border-custom flex flex-col justify-between text-left transition active:scale-95';
+          btn.style.backgroundColor = done === 8 ? 'rgba(52,199,89,0.14)' : 'var(--bg-color)';
+          btn.innerHTML = `
+            <span class="text-[11px] font-semibold leading-tight line-clamp-3">${p.title || 'Пусто'}</span>
+            <span class="text-[10px] font-bold ${done === 8 ? 'text-green-600 dark:text-green-400' : 'text-hint'}">${done}/8</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.activePillarIdx = slot;
+            renderTableView(m);
+          });
+          overviewGrid.appendChild(btn);
+        });
+      } else {
+        const pIdx = state.activePillarIdx;
+        const p = m.pillars[pIdx];
+        overviewHeader.classList.add('hidden');
+        pillarNav.classList.remove('hidden');
+        overviewGrid.classList.add('hidden');
+        stepsList.classList.remove('hidden');
+
+        document.getElementById('activePillarTitle').textContent = p.title || 'Направление';
+        stepsList.innerHTML = '';
+
+        p.steps.forEach((s, sIdx) => {
+          const completed = isStepCompletedForProgress(s);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border border-custom';
+          row.style.backgroundColor = 'var(--bg-color)';
+          const sub = s.isHabit
+            ? `Привычка · ${getHabitStrength(s)}%`
+            : (s.difficulty ? `Трудность ${s.difficulty}/5` : '');
+          row.innerHTML = `
+            <button type="button" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+              <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-400'}">
+                ${completed ? '✓' : ''}
+              </span>
+              <span class="min-w-0">
+                <span class="block text-xs font-semibold truncate ${completed ? 'line-through text-hint' : ''}">${s.text || 'Нажми, чтобы заполнить'}</span>
+                ${sub ? `<span class="block text-[10px] text-hint">${sub}</span>` : ''}
+              </span>
+            </button>
+            <button type="button" class="text-[11px] font-semibold text-hint px-2 py-1">Изм.</button>
+          `;
+          const [checkBtn, editBtn] = row.querySelectorAll('button');
+          checkBtn.addEventListener('click', () => {
+            if (s.isHabit) {
+              openEditSheet('step', pIdx, sIdx);
+              return;
+            }
+            s.done = !s.done;
+            s.completedAt = s.done ? getTodayKey() : null;
+            if (s.done) {
+              fireConfetti();
+              showToast('Шаг закрыт!');
+            }
+            saveState();
+            renderAll();
+          });
+          editBtn.addEventListener('click', () => openEditSheet('step', pIdx, sIdx));
+          stepsList.appendChild(row);
+        });
+      }
+    }
+
+    // ==================== ШТОРКА РЕДАКТИРОВАНИЯ ====================
+    let editContext = null;
+    let tempDifficulty = 3;
     let tempDifficultyEnabled = false;
     let tempHabitFreq = 'daily';
     let tempHabitWeekDays = [1, 2, 3, 4, 5];
@@ -223,22 +915,20 @@
     const difficultyToggleRow = document.getElementById('difficultyToggleRow');
     const difficultyPickerWrap = document.getElementById('difficultyPickerWrap');
     const difficultyLabel = document.getElementById('difficultyLabel');
-    const habitTargetHint = document.getElementById('habitTargetHint');
-    const habitScheduleWrap = document.getElementById('habitScheduleWrap');
     const editHabitToggle = document.getElementById('editHabitToggle');
-    const editToggleDoneBtn = document.getElementById('editToggleDoneBtn');
+    const habitScheduleWrap = document.getElementById('habitScheduleWrap');
+    const habitTargetHint = document.getElementById('habitTargetHint');
     const weeklyDaysWrap = document.getElementById('weeklyDaysWrap');
     const monthlyDayWrap = document.getElementById('monthlyDayWrap');
     const monthlyDayInput = document.getElementById('monthlyDayInput');
+    const editToggleDoneBtn = document.getElementById('editToggleDoneBtn');
 
     function updateDifficultyUI() {
-      const val = tempDifficulty || 3;
-      if (difficultyLabel) difficultyLabel.textContent = `${val} / 5`;
+      difficultyLabel.textContent = `${tempDifficulty} / 5`;
       document.querySelectorAll('.diff-btn').forEach(btn => {
-        const active = parseInt(btn.dataset.diff, 10) === val;
+        const active = parseInt(btn.dataset.diff, 10) === tempDifficulty;
         btn.style.backgroundColor = active ? 'var(--button-color)' : 'transparent';
         btn.style.color = active ? 'var(--button-text-color)' : 'var(--text-color)';
-        btn.style.borderColor = active ? 'transparent' : 'var(--border-color)';
       });
     }
 
@@ -246,69 +936,17 @@
       document.querySelectorAll('.freq-btn').forEach(btn => {
         btn.classList.toggle('ios-segmented-active', btn.dataset.freq === tempHabitFreq);
       });
-      if (habitTargetHint) {
-        habitTargetHint.textContent = HABIT_TARGET_HINTS[tempHabitFreq] || HABIT_TARGET_HINTS.daily;
-      }
-      if (weeklyDaysWrap) weeklyDaysWrap.classList.toggle('hidden', tempHabitFreq !== 'weekly');
-      if (monthlyDayWrap) monthlyDayWrap.classList.toggle('hidden', tempHabitFreq !== 'monthly');
-
+      habitTargetHint.textContent = HABIT_TARGET_HINTS[tempHabitFreq] || HABIT_TARGET_HINTS.daily;
+      weeklyDaysWrap.classList.toggle('hidden', tempHabitFreq !== 'weekly');
+      monthlyDayWrap.classList.toggle('hidden', tempHabitFreq !== 'monthly');
       document.querySelectorAll('.dow-btn').forEach(btn => {
         const dow = parseInt(btn.dataset.dow, 10);
         const active = tempHabitWeekDays.includes(dow);
         btn.style.backgroundColor = active ? 'var(--button-color)' : 'transparent';
         btn.style.color = active ? 'var(--button-text-color)' : 'var(--text-color)';
-        btn.style.borderColor = active ? 'transparent' : 'var(--border-color)';
       });
     }
 
-    if (editDifficultyToggle) {
-      editDifficultyToggle.addEventListener('change', () => {
-        tempDifficultyEnabled = editDifficultyToggle.checked;
-        difficultyPickerWrap.classList.toggle('hidden', !tempDifficultyEnabled);
-        if (tempDifficultyEnabled && !tempDifficulty) tempDifficulty = 3;
-        updateDifficultyUI();
-      });
-    }
-
-    document.querySelectorAll('.diff-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        tempDifficulty = parseInt(btn.dataset.diff, 10);
-        updateDifficultyUI();
-      });
-    });
-
-    if (editHabitToggle) {
-      editHabitToggle.addEventListener('change', () => {
-        const isOn = editHabitToggle.checked;
-        habitScheduleWrap.classList.toggle('hidden', !isOn);
-        // Для повторяющихся заданий ручная кнопка закрытия скрывается (статус зависит от 100% силы)
-        if (editToggleDoneBtn) editToggleDoneBtn.classList.toggle('hidden', isOn);
-        updateHabitFreqUI();
-      });
-    }
-
-    document.querySelectorAll('.freq-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        tempHabitFreq = btn.dataset.freq;
-        updateHabitFreqUI();
-      });
-    });
-
-    document.querySelectorAll('.dow-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const dow = parseInt(btn.dataset.dow, 10);
-        if (tempHabitWeekDays.includes(dow)) {
-          if (tempHabitWeekDays.length > 1) {
-            tempHabitWeekDays = tempHabitWeekDays.filter(d => d !== dow);
-          }
-        } else {
-          tempHabitWeekDays.push(dow);
-        }
-        updateHabitFreqUI();
-      });
-    });
-
-    // Открытие шторки редактирования для цели / направления / шага
     function openEditSheet(type, pIdx = null, sIdx = null) {
       const m = getActiveMandala();
       if (!m) return;
@@ -351,23 +989,18 @@
         editDifficultyToggle.checked = tempDifficultyEnabled;
         tempDifficulty = s.difficulty || 3;
         difficultyPickerWrap.classList.toggle('hidden', !tempDifficultyEnabled);
-
         stepOptionsWrap.classList.remove('hidden');
         const isHabit = !!s.isHabit;
         editHabitToggle.checked = isHabit;
         habitScheduleWrap.classList.toggle('hidden', !isHabit);
         editToggleDoneBtn.classList.toggle('hidden', isHabit);
         editToggleDoneBtn.textContent = s.done ? 'Вернуть в работу' : 'Отметить выполненным';
-
         tempHabitFreq = s.habitFreq || 'daily';
         tempHabitWeekDays = Array.isArray(s.habitWeekDays) && s.habitWeekDays.length ? [...s.habitWeekDays] : [1, 2, 3, 4, 5];
         monthlyDayInput.value = s.habitMonthDay || 1;
         updateHabitFreqUI();
-
-        const createdTxt = s.createdAt ? `Создан: ${s.createdAt}` : '';
-        const closedTxt = s.completedAt ? ` · Закрыт: ${s.completedAt}` : '';
-        const strengthTxt = isHabit ? ` · Сила привычки: ${getHabitStrength(s)}%` : '';
-        historyEl.textContent = `${createdTxt}${closedTxt}${strengthTxt}`;
+        const strengthTxt = isHabit ? ` · Сила: ${getHabitStrength(s)}%` : '';
+        historyEl.textContent = `${s.createdAt ? `Создан: ${s.createdAt}` : ''}${s.completedAt ? ` · Закрыт: ${s.completedAt}` : ''}${strengthTxt}`;
         shareBtn.classList.toggle('hidden', !isStepCompletedForProgress(s));
       }
 
@@ -376,7 +1009,67 @@
       document.getElementById('editSheet').classList.add('open');
     }
 
-    // Сохранение изменений из шторки
+    function closeEditSheet() {
+      document.getElementById('editBackdrop').classList.remove('open');
+      document.getElementById('editSheet').classList.remove('open');
+    }
+
+    // ==================== СОБЫТИЯ ====================
+    document.getElementById('openGoalEditBtn').addEventListener('click', () => openEditSheet('goal'));
+    document.getElementById('closeEditSheetBtn').addEventListener('click', closeEditSheet);
+    document.getElementById('editBackdrop').addEventListener('click', closeEditSheet);
+
+    editDifficultyToggle.addEventListener('change', () => {
+      tempDifficultyEnabled = editDifficultyToggle.checked;
+      difficultyPickerWrap.classList.toggle('hidden', !tempDifficultyEnabled);
+      updateDifficultyUI();
+    });
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        tempDifficulty = parseInt(btn.dataset.diff, 10);
+        updateDifficultyUI();
+      });
+    });
+
+    editHabitToggle.addEventListener('change', () => {
+      const on = editHabitToggle.checked;
+      habitScheduleWrap.classList.toggle('hidden', !on);
+      editToggleDoneBtn.classList.toggle('hidden', on);
+      updateHabitFreqUI();
+    });
+
+    document.querySelectorAll('.freq-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        tempHabitFreq = btn.dataset.freq;
+        updateHabitFreqUI();
+      });
+    });
+
+    document.querySelectorAll('.dow-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dow = parseInt(btn.dataset.dow, 10);
+        if (tempHabitWeekDays.includes(dow)) {
+          if (tempHabitWeekDays.length > 1) tempHabitWeekDays = tempHabitWeekDays.filter(d => d !== dow);
+        } else {
+          tempHabitWeekDays.push(dow);
+        }
+        updateHabitFreqUI();
+      });
+    });
+
+    editToggleDoneBtn.addEventListener('click', () => {
+      if (!editContext || editContext.type !== 'step') return;
+      const m = getActiveMandala();
+      const s = m.pillars[editContext.pIdx].steps[editContext.sIdx];
+      s.done = !s.done;
+      s.completedAt = s.done ? getTodayKey() : null;
+      if (s.done) fireConfetti();
+      saveState();
+      renderAll();
+      closeEditSheet();
+    });
+
     document.getElementById('saveEditBtn').addEventListener('click', () => {
       const m = getActiveMandala();
       if (!m || !editContext) return;
@@ -384,15 +1077,15 @@
 
       if (editContext.type === 'goal') {
         m.mainGoal = val;
-        m.difficulty = tempDifficulty || 3;
+        m.difficulty = tempDifficulty;
       } else if (editContext.type === 'pillar') {
         const p = m.pillars[editContext.pIdx];
         p.title = val;
-        p.difficulty = tempDifficultyEnabled ? (tempDifficulty || 3) : null;
+        p.difficulty = tempDifficultyEnabled ? tempDifficulty : null;
       } else if (editContext.type === 'step') {
         const s = m.pillars[editContext.pIdx].steps[editContext.sIdx];
         s.text = val;
-        s.difficulty = tempDifficultyEnabled ? (tempDifficulty || 3) : null;
+        s.difficulty = tempDifficultyEnabled ? tempDifficulty : null;
         s.isHabit = !!editHabitToggle.checked;
         if (s.isHabit) {
           s.habitFreq = tempHabitFreq;
@@ -402,14 +1095,155 @@
         }
       }
 
-      syncHabitCompletionFlags(m);
       saveState();
       renderAll();
       closeEditSheet();
       showToast('Сохранено');
     });
 
-// ... existing code ...
-</script>
+    // Навигация между экранами и направлениями
+    document.getElementById('scrollToTableBtn').addEventListener('click', () => {
+      document.getElementById('tableScreen').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('scrollToTopBtn').addEventListener('click', () => {
+      document.getElementById('snapContainer').scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    document.getElementById('backToOverviewBtn').addEventListener('click', () => {
+      state.activePillarIdx = null;
+      renderTableView(getActiveMandala());
+    });
+    document.getElementById('prevPillarBtn').addEventListener('click', () => {
+      state.activePillarIdx = (state.activePillarIdx + 7) % 8;
+      renderTableView(getActiveMandala());
+    });
+    document.getElementById('nextPillarBtn').addEventListener('click', () => {
+      state.activePillarIdx = (state.activePillarIdx + 1) % 8;
+      renderTableView(getActiveMandala());
+    });
+    document.getElementById('editActivePillarBtn').addEventListener('click', () => {
+      if (state.activePillarIdx !== null) openEditSheet('pillar', state.activePillarIdx);
+    });
+
+    // Меню
+    function openMenu() {
+      const list = document.getElementById('mandalaList');
+      list.innerHTML = '';
+      state.mandalas.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left px-3 py-2 rounded-xl text-xs font-semibold border ${m.id === state.activeMandalaId ? 'border-blue-500 bg-blue-500/10' : 'border-custom'}`;
+        btn.textContent = m.mainGoal || 'Без названия';
+        btn.addEventListener('click', () => {
+          state.activeMandalaId = m.id;
+          state.activePillarIdx = null;
+          saveState();
+          renderAll();
+          closeMenu();
+        });
+        list.appendChild(btn);
+      });
+      document.getElementById('menuBackdrop').classList.add('open');
+      document.getElementById('menuSheet').classList.add('open');
+    }
+    function closeMenu() {
+      document.getElementById('menuBackdrop').classList.remove('open');
+      document.getElementById('menuSheet').classList.remove('open');
+    }
+    document.getElementById('openMenuBtn').addEventListener('click', openMenu);
+    document.getElementById('closeMenuSheetBtn').addEventListener('click', closeMenu);
+    document.getElementById('menuBackdrop').addEventListener('click', closeMenu);
+
+    document.getElementById('addHomeScreenBtn').addEventListener('click', () => {
+      if (tg && typeof tg.addToHomeScreen === 'function') {
+        tg.addToHomeScreen();
+      } else {
+        showToast('Доступно внутри Telegram');
+      }
+      closeMenu();
+    });
+    document.getElementById('loadExampleBtn').addEventListener('click', () => {
+      const ex = createExampleMandala();
+      state.mandalas.push(ex);
+      state.activeMandalaId = ex.id;
+      state.activePillarIdx = null;
+      saveState();
+      renderAll();
+      closeMenu();
+      showToast('Пример загружен');
+    });
+    document.getElementById('newMandalaBtn').addEventListener('click', () => {
+      const nm = createEmptyMandala('');
+      state.mandalas.push(nm);
+      state.activeMandalaId = nm.id;
+      state.activePillarIdx = null;
+      saveState();
+      renderAll();
+      closeMenu();
+      openEditSheet('goal');
+    });
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mandalart-${getTodayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Файл экспортирован');
+    });
+
+    // Постер достижения
+    document.getElementById('shareAchievementBtn').addEventListener('click', () => {
+      const m = getActiveMandala();
+      if (!m || !editContext) return;
+      const canvas = document.getElementById('posterCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillText('8 граней цели', 48, 84);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '22px Inter, sans-serif';
+      ctx.fillText(m.mainGoal || 'Моя цель', 48, 128);
+
+      // Заблюренная сетка 3×3 с подсветкой текущего блока
+      const startX = 110, startY = 200, size = 150, gap = 25;
+      const order = [0, 1, 2, 3, 'C', 4, 5, 6, 7];
+      order.forEach((slot, idx) => {
+        const col = idx % 3, row = Math.floor(idx / 3);
+        const x = startX + col * (size + gap);
+        const y = startY + row * (size + gap);
+        const isActive = slot === editContext.pIdx;
+        ctx.fillStyle = isActive ? '#34c759' : 'rgba(255,255,255,0.12)';
+        ctx.beginPath();
+        ctx.roundRect(x, y, size, size, 20);
+        ctx.fill();
+      });
+
+      const title = editContext.type === 'step'
+        ? (m.pillars[editContext.pIdx].steps[editContext.sIdx].text || 'Шаг выполнен')
+        : (m.pillars[editContext.pIdx].title || 'Направление');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px Inter, sans-serif';
+      ctx.fillText(title.slice(0, 32), 48, 790);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '22px Inter, sans-serif';
+      ctx.fillText(`Закрыто: ${getTodayKey()}`, 48, 836);
+
+      const link = document.createElement('a');
+      link.download = `achievement-${getTodayKey()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Постер сохранён');
+    });
+
+    loadState();
+    renderAll();
+  </script>
 </body>
 </html>
